@@ -802,7 +802,7 @@ function meHTML() {
   <div class="settings">
     <label class="set" for="set-public"><span><b>Show me on public leaderboards</b><small>Always under your nickname. When off, only you see your row.</small></span><input type="checkbox" class="switch" role="switch" id="set-public" data-k="set-public"${S.publicBoard ? ' checked' : ''}></label>
     <label class="set" for="set-calm"><span><b>Not in the mood for jokes today</b><small>Hides memes, titles, leaderboards and games.</small></span><input type="checkbox" class="switch" role="switch" id="set-calm" data-k="set-calm"${S.calm ? ' checked' : ''}></label>
-    <button class="set kb-only" type="button" data-action="open-keys" data-k="open-keys" aria-keyshortcuts="?"><span><b>Keyboard shortcuts</b><small>Switch tabs with 1 to 5, start a post with N, move through the Feed with J and K, and log a move with M. Press ? any time.</small></span></button>
+    <button class="set kb-only" type="button" data-action="open-keys" data-k="open-keys" aria-keyshortcuts="?"><span><b>Keyboard shortcuts</b><small>Switch tabs with 1 to 5, start a post with N, move through the Feed with J and K, log a move with M and undo it with U. Press ? any time.</small></span></button>
     <div class="set"><span><b><label for="set-country">Country</label></b><small>Sets your helplines and resources.</small></span><select id="set-country" data-k="set-country">${countryOpts}</select></div>
   </div>
   <h3>Need to talk to someone?</h3>
@@ -906,14 +906,27 @@ function composeHint(byCat = true) {
   $('#composer-text').placeholder = g ? g[1] : COMPOSE_HINT;
 }
 
-let toastTimer = 0;
-function toast(msg) {
-  const el = $('#toast');
+// A toast can carry an Undo for the move just logged (undo = that move's kind). It stays longer then,
+// and holds still while the pointer or keyboard focus is on it.
+let toastTimer = 0, toastUndo = null;
+function hideToast() { $('#toast').hidden = true; toastUndo = null; }
+function toastLater(ms) { clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, ms); }
+function toast(msg, undo) {
+  const el = $('#toast'), act = $('#toast-act');
   el.hidden = true; void el.offsetWidth;
-  el.textContent = msg; el.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 3400);
+  toastUndo = undo || null;
+  $('#toast-msg').textContent = msg;
+  act.hidden = !toastUndo;
+  if (toastUndo) act.setAttribute('aria-label', `Undo the ${moveLabel(toastUndo)} move you just logged`);
+  el.classList.toggle('has-act', !!toastUndo);
+  el.hidden = false;
+  toastLater(toastUndo ? 7000 : 3400);
 }
+const toastBox = $('#toast');
+toastBox.addEventListener('pointerenter', () => { if (toastUndo) clearTimeout(toastTimer); });
+toastBox.addEventListener('pointerleave', () => { if (toastUndo && !toastBox.contains(document.activeElement)) toastLater(2500); });
+toastBox.addEventListener('focusin', () => clearTimeout(toastTimer));
+toastBox.addEventListener('focusout', e => { if (!toastBox.contains(e.relatedTarget)) toastLater(2500); });
 
 function openOv(id) {
   const o = $('#' + id);
@@ -1226,6 +1239,21 @@ async function boot() {
   }
 }
 
+// Removes one of today's moves of kind k. fromToast: the member tapped Undo in the toast for the move just logged.
+function undoMove(k, fromToast) {
+  return queued(async () => {
+    if (!S.today.moves[k]) return toast(`No ${moveLabel(k)} left to undo today.`);
+    setMe((await api('/moves', 'DELETE', {kind: k})).me);
+    delete DATA.boards.grind;
+    const left = MOVES.filter(([m]) => S.today.moves[m]);
+    if (!left.length) UI.movesFix = false;
+    render();
+    if (fromToast) { if (UI.tab === 'home') focusKey(`move-${k}`); }
+    else if (!S.today.moves[k]) focusKey(left.length ? `undo-${left[0][0]}` : `move-${k}`);
+    toast(`Removed one ${moveLabel(k)} from today.${S.calm ? '' : ' If only “we’ll be in touch” came with an undo button.'}`);
+  });
+}
+
 /* actions */
 const A = {
   tab: el => go(el.dataset.tab),
@@ -1251,21 +1279,15 @@ const A = {
       delete DATA.boards.grind;
       msg += unlockedMsg(names);
       render();
-      if (!celebrateStreak(streakBefore, msg)) toast(msg);
+      if (!celebrateStreak(streakBefore, msg)) toast(msg, k);
     });
   },
   'moves-fix'() { UI.movesFix = !UI.movesFix; render(); },
-  'move-undo'(el) {
-    const k = el.dataset.move;
-    return queued(async () => {
-      setMe((await api('/moves', 'DELETE', {kind: k})).me);
-      delete DATA.boards.grind;
-      const left = MOVES.filter(([m]) => S.today.moves[m]);
-      if (!left.length) UI.movesFix = false;
-      render();
-      if (!S.today.moves[k]) focusKey(left.length ? `undo-${left[0][0]}` : `move-${k}`);
-      toast(`Removed one ${moveLabel(k)} from today.${S.calm ? '' : ' If only “we’ll be in touch” came with an undo button.'}`);
-    });
+  'move-undo': el => undoMove(el.dataset.move, false),
+  'toast-undo'() {
+    const k = toastUndo;
+    hideToast();
+    if (k) return undoMove(k, true);
   },
   'recap-hide'() { UI.recapHidden = lastMonday(); hideRecap(); render(); focusKey(`mood-${MOODS[0][0]}`); toast('Recap hidden. A fresh one arrives next Monday.'); },
   'mood-day'(el) { const d = el.dataset.day; UI.moodDay = UI.moodDay === d ? null : d; render(); },
@@ -1461,7 +1483,7 @@ document.addEventListener('keydown', e => {
   if (open.length) closeOv(open[open.length - 1]);
 });
 // Desktop shortcuts: 1-5 switch tabs, N starts a post, J/K step through Feed posts, M jumps to logging a move,
-// ? lists them. Off while typing or when a sheet is open.
+// U undoes the move just logged while its toast shows, ? lists them. Off while typing or when a sheet is open.
 const KEY_TABS = ['home', 'boards', 'feed', 'fun', 'me'];
 function stepPost(dir) {
   const posts = $$('#view-feed .post');
@@ -1503,6 +1525,9 @@ document.addEventListener('keydown', e => {
   } else if ((e.key === 'j' || e.key === 'J' || e.key === 'k' || e.key === 'K') && UI.tab === 'feed') {
     e.preventDefault();
     stepPost(e.key.toLowerCase() === 'j' ? 1 : -1);
+  } else if ((e.key === 'u' || e.key === 'U') && toastUndo && !$('#toast').hidden) {
+    e.preventDefault();
+    A['toast-undo']();
   } else if (e.key === 'm' || e.key === 'M') {
     e.preventDefault();
     jumpToMoves();

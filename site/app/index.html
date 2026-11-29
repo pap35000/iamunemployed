@@ -41,7 +41,7 @@
       <button class="tab" type="button" data-action="tab" data-tab="me" aria-keyshortcuts="5"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></svg></span>Me</button>
     </nav>
 
-    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="toast" id="toast" hidden><span id="toast-msg" role="status" aria-live="polite"></span><button class="toast-act" id="toast-act" type="button" data-action="toast-undo" aria-keyshortcuts="U" hidden>Undo</button></div>
 
     <!-- share sheet -->
     <div class="overlay" id="ov-share" hidden>
@@ -74,6 +74,7 @@
           <div><dt><kbd>N</kbd></dt><dd>Write a new post</dd></div>
           <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next or previous post in the Feed</dd></div>
           <div><dt><kbd>M</kbd></dt><dd>Log a move on the Queue tab</dd></div>
+          <div><dt><kbd>U</kbd></dt><dd>Undo the move you just logged, while its message shows</dd></div>
           <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Close a sheet</dd></div>
         </dl>

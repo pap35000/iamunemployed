@@ -314,6 +314,10 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
 .cheers-line{margin:0;font-weight:700}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .toast{position:absolute;z-index:60;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:84px;background:var(--ink);color:var(--bg);border-radius:12px;padding:11px 14px;font:600 14px/1.4 var(--f-body);text-align:center;box-shadow:0 10px 30px -10px var(--shadow)}
+.toast.has-act{display:flex;align-items:center;gap:12px;text-align:left}
+.toast.has-act #toast-msg{flex:1}
+.toast-act{flex:none;min-height:36px;padding:0 14px;border-radius:9px;border:1.5px solid currentColor;background:transparent;color:inherit;font:800 13px var(--f-body);cursor:pointer}
+.toast-act:focus-visible{outline:2px solid var(--bg);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){
   .overlay:not([hidden]) .sheet{animation:up .22s ease-out}
   .toast:not([hidden]){animation:pop .2s ease-out}
