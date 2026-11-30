@@ -5,125 +5,154 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features · iAmUnemployed</title>
 <meta name="description" content="Everything you can do in iAmUnemployed, tab by tab, and what’s new. A new feature lands almost every day.">
-<meta name="theme-color" content="#EEF1F4">
+<meta name="theme-color" content="#FAFAF6">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@700&display=swap">
 <style>
-/* Layout: same tokens as the homepage. A hero with live counts, a "What's new" timeline,
-   then every feature grouped by app tab with filter chips, ending in the dark sign-up band. */
+/* Layout: matches the front page. Sticky top bar; a big centred headline with giant numbers;
+   a "What's new" changelog; every feature grouped by app tab, each tab on its own pastel panel,
+   with filter chips; the yellow closing panel. Always light. */
 :root{
-  --bg:#EEF1F4; --paper:#FFFFFF; --ink:#18212C; --muted:#5A6676; --line:#D5DCE4;
-  --ticket:#F2C230; --ticket-ink:#2A2100; --ticket-soft:#FBF0C9;
-  --escape:#1B7F67; --on-escape:#FFFFFF; --escape-soft:#DCF1EA;
-  --led:#C8361B; --led-bg:#1A1412;
-  --band:#18212C; --on-band:#EEF1F4; --on-band-muted:#AEB8C5;
-  --f-display:"Commissioner","Segoe UI",system-ui,sans-serif;
-  --f-body:"Commissioner","Segoe UI",system-ui,sans-serif;
+  --bg:#FAFAF6; --paper:#FFFFFF; --ink:#111418; --muted:#5B6470; --line:#E4E4DC;
+  --accent:#1B7F67;
+  --ticket:#F2C230; --ticket-ink:#2A2100;
+  --c-queue:#FBE7A1; --c-boards:#CFE8DD; --c-feed:#E3DCF7; --c-fun:#FAD9C8; --c-me:#D5E6F7; --c-keys:#E9E9E1;
+  --f-sans:"Commissioner","Segoe UI",system-ui,sans-serif;
+  --f-serif:"Instrument Serif",Georgia,"Times New Roman",serif;
   --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
 }
 [hidden]{display:none!important}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--f-body);-webkit-font-smoothing:antialiased}
-button{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+[id]{scroll-margin-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 var(--f-sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
-.wrap{max-width:1120px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1200px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+h1,h2,h3,h4{margin:0;font-family:var(--f-sans);text-wrap:balance}
+em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;color:var(--accent);letter-spacing:-.01em}
 .eyebrow{font:700 12px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
-h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 
-/* top bar */
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:20px}
-.logo{display:flex;align-items:center;font:900 22px/1 var(--f-display);letter-spacing:-.02em;white-space:nowrap;text-decoration:none}
-.mark{display:inline-grid;place-items:center;width:24px;height:27px;margin-right:3px;border-radius:6px;background:var(--ticket);color:var(--ticket-ink);font:800 16px var(--f-mono);letter-spacing:0}
-.login{font:700 15px var(--f-body);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;min-height:42px;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+/* top bar (same as the front page) */
+.bar{position:sticky;top:0;z-index:10;background:rgba(250,250,246,.86);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+.bar.scrolled{border-bottom-color:var(--line)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:68px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;font:900 21px/1 var(--f-sans);letter-spacing:-.02em;white-space:nowrap;text-decoration:none}
+.mark{display:inline-grid;place-items:center;width:23px;height:26px;margin-right:3px;border-radius:6px;background:var(--ticket);color:var(--ticket-ink);font:800 15px var(--f-mono)}
+.nav{display:flex;align-items:center;gap:4px}
+.nav a{font:700 15px var(--f-sans);text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;min-height:42px;padding:8px 12px;border-radius:999px}
+.nav .plain{color:var(--muted)} .nav .plain:hover{color:var(--ink)}
+.nav .plain[aria-current="page"]{color:var(--ink)}
+.nav .pill{background:var(--ink);color:var(--bg);padding-inline:18px}
+@media (max-width:520px){.bar .wrap{gap:6px}.logo{font-size:18px}.mark{width:21px;height:24px;font-size:14px}.nav{gap:0}.nav .hide-s{display:none}.nav a{font-size:14px;padding-inline:8px}.nav .pill{padding-inline:13px}}
+
+/* buttons */
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:14px 26px;border-radius:999px;font:800 17px/1.2 var(--f-sans);text-decoration:none;text-align:center;cursor:pointer;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);transition:transform .15s}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.small{min-height:46px;padding:10px 20px;font-size:15px}
+@media (prefers-reduced-motion:no-preference){.btn:hover{transform:translateY(-1px)}}
 
 /* hero */
-.hero{padding-block:24px 48px;display:flex;flex-direction:column;align-items:flex-start;gap:18px}
-@media (min-width:900px){.hero{padding-block:48px 64px}}
-h1{font-weight:900;font-size:clamp(2.6rem,8vw,4.8rem);line-height:1.0;letter-spacing:-.035em}
-.hl{background:var(--ticket);color:var(--ticket-ink);padding:0 .14em;border-radius:.12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.lede{font-size:clamp(1.06rem,2.3vw,1.25rem);color:var(--muted);max-width:36em;margin:0}
-.stats{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 4px;padding:0;list-style:none}
-.stats li{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:600;font-size:15px}
-.led{font:700 18px var(--f-mono);background:var(--led-bg);color:var(--led);padding:3px 9px;border-radius:7px;letter-spacing:.06em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:800 17px/1.2 var(--f-body);border:0;border-radius:14px;padding:15px 22px;min-height:54px;text-decoration:none;text-align:center;cursor:pointer;background:var(--ink);color:var(--bg)}
-.btn.ticket{background:var(--ticket);color:var(--ticket-ink)}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.btn.small{min-height:46px;padding:10px 16px;font-size:15px;font-weight:700}
+.hero{text-align:center;padding-block:clamp(48px,8vw,100px) clamp(40px,6vw,72px);display:flex;flex-direction:column;align-items:center;gap:22px}
+.hero h1{font-weight:800;font-size:clamp(3rem,9.5vw,7.4rem);line-height:.95;letter-spacing:-.045em}
+.hero h1 em.s{font-size:1.08em;letter-spacing:-.02em}
+.lede{font-size:clamp(1.08rem,2.3vw,1.3rem);color:var(--muted);max-width:34em;margin:0 auto}
+.stats{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(24px,6vw,72px)}
+.stats li{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;max-width:16em}
+.stats b{font:400 clamp(4rem,10vw,6.6rem)/.9 var(--f-serif);font-style:italic;color:var(--accent);letter-spacing:-.03em}
+.stats span{font-weight:700;font-size:16px;line-height:1.35}
 
 /* sections */
-.sec{padding-block:40px;display:flex;flex-direction:column;gap:14px}
-@media (min-width:900px){.sec{padding-block:56px}}
-h2{font-weight:900;font-size:clamp(1.8rem,4.6vw,2.7rem);line-height:1.05;letter-spacing:-.03em}
+.sec{padding-block:clamp(48px,8vw,96px);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.sec-h{font-weight:800;font-size:clamp(2.2rem,6vw,4.4rem);line-height:1;letter-spacing:-.04em}
 .sec-lede{color:var(--muted);max-width:40em;margin:0}
+.status{color:var(--muted);margin:0}
 
 /* what's new */
-.log{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}
-.log li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.log{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column}
+.log li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line)}
 .log li:last-child{border-bottom:1px solid var(--line)}
-.log time{font:700 13px/1.6 var(--f-mono);letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
-.log b{display:block;font:800 18px/1.3 var(--f-display)}
-.log p{margin:2px 0 0;color:var(--muted);font-size:16px}
-.log .area{display:inline-block;margin-left:8px;vertical-align:2px;font:700 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
-@media (max-width:540px){.log li{grid-template-columns:minmax(0,1fr);gap:2px}}
-.more{align-self:flex-start;margin-top:6px}
+.log time{font:400 26px/1.1 var(--f-serif);font-style:italic;color:var(--accent)}
+.log b{display:block;font-weight:800;font-size:21px;line-height:1.25;letter-spacing:-.01em}
+.log p{margin:4px 0 0;color:var(--muted);font-size:16.5px;max-width:44em}
+.log .area{display:inline-block;margin-left:10px;vertical-align:3px;font:700 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);border-radius:999px;padding:2px 9px;background:var(--c-keys)}
+@media (max-width:560px){.log li{grid-template-columns:minmax(0,1fr);gap:4px}.log time{font-size:22px}}
+.more{align-self:flex-start;margin-top:10px}
 
 /* everything, by tab */
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.chip{font:700 14px var(--f-body);border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;min-height:42px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font:700 15px var(--f-sans);border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chip .n{font:700 12px var(--f-mono);opacity:.7;margin-left:4px}
-.area-sec{display:flex;flex-direction:column;gap:12px;margin-top:22px}
-.area-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
-.area-head h3{font-weight:900;font-size:24px;letter-spacing:-.02em}
-.area-head p{margin:0;color:var(--muted);font-size:15px}
+.chip .n{font:700 12px var(--f-mono);opacity:.6;margin-left:6px}
+#areas{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+.area-sec{border-radius:32px;padding:clamp(22px,4vw,40px);display:flex;flex-direction:column;gap:18px}
+.area-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.area-head h3{font-weight:800;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1;letter-spacing:-.035em}
+.area-head h3 span{font:700 12px var(--f-mono);letter-spacing:.1em;vertical-align:middle;margin-left:10px;opacity:.6}
+.area-head p{margin:0;font-size:16px;max-width:30em;opacity:.8}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;list-style:none;margin:0;padding:0}
 @media (min-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:980px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.card h4{margin:0;font:800 18px/1.25 var(--f-display)}
+.card{background:var(--paper);border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:6px;min-width:0;box-shadow:0 1px 0 rgba(17,20,24,.04)}
+.card h4{font-weight:800;font-size:19px;line-height:1.25;letter-spacing:-.01em}
 .card p{margin:0;color:var(--muted);font-size:15.5px}
-.card .when{margin-top:auto;padding-top:6px;font:700 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.card.new{border-color:var(--ticket);box-shadow:inset 0 0 0 1px var(--ticket)}
+.card .when{margin-top:auto;padding-top:8px;font:700 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .card.new .when{color:var(--ink)}
-.card.new .when::before{content:"New";display:inline-block;margin-right:8px;background:var(--ticket);color:var(--ticket-ink);border-radius:5px;padding:1px 6px}
-.status{color:var(--muted);margin:0}
+.card.new .when::before{content:"New";display:inline-block;margin-right:8px;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 8px}
 
-.band{background:var(--band);color:var(--on-band)}
-.band-inner{padding-block:64px;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
-.band h2{color:var(--on-band)}
-.band p{margin:0;color:var(--on-band-muted);max-width:36em}
-.band a:not(.btn){color:var(--on-band)}
+/* closing (same as the front page) */
+.end{margin:clamp(40px,6vw,72px) auto;max-width:1200px;padding:clamp(48px,8vw,96px) 24px;border-radius:40px;background:var(--ticket);color:var(--ticket-ink);text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px}
+@media (max-width:1232px){.end{margin-inline:16px}}
+.end h2{font-weight:800;font-size:clamp(2.4rem,7vw,5.4rem);line-height:.98;letter-spacing:-.045em}
+.end em.s{color:var(--ticket-ink)}
+.end p{margin:0;font-size:18px}
+.end .btn{background:var(--ticket-ink);border-color:var(--ticket-ink);color:var(--ticket)}
+.end .btn.ghost{background:transparent;color:var(--ticket-ink);border-color:rgba(42,33,0,.35)}
 
-.foot{padding-block:28px 44px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted)}
-.foot p{margin:0;max-width:60em}
+.foot{padding-block:8px 48px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted)}
+.foot p{margin:0}
 </style>
 </head>
 <body>
 
-<header class="top wrap">
-  <a class="logo" href="./"><span class="mark" aria-hidden="true">i</span><span aria-hidden="true">AmUnemployed</span><span class="sr">iAmUnemployed home</span></a>
-  <a class="login" href="app/#login">Log in</a>
+<header class="bar" id="bar">
+  <div class="wrap">
+    <a class="logo" href="./"><span class="mark" aria-hidden="true">i</span><span aria-hidden="true">AmUnemployed</span><span class="sr">iAmUnemployed home</span></a>
+    <nav class="nav" aria-label="Site">
+      <a class="plain" href="features.html" aria-current="page">Features</a>
+      <a class="plain hide-s" href="app/#login">Log in</a>
+      <a class="pill" href="app/">Join now</a>
+    </nav>
+  </div>
 </header>
 
 <main>
   <section class="hero wrap" aria-labelledby="hero-h">
     <p class="eyebrow">Features</p>
-    <h1 id="hero-h">Everything <span class="hl">in the queue.</span></h1>
+    <h1 id="hero-h">Everything <em class="s">in the queue.</em></h1>
     <p class="lede">Every tool in iAmUnemployed, tab by tab. Something new lands almost every day, so this page keeps growing. Unlike most job searches.</p>
     <ul class="stats" id="stats" aria-label="At a glance" hidden></ul>
-    <a class="btn ticket" href="app/">Join now</a>
+    <div class="btns">
+      <a class="btn" href="app/">Join now, it’s free</a>
+      <a class="btn ghost" href="#all">Browse by tab</a>
+    </div>
   </section>
 
   <section class="sec wrap" aria-labelledby="new-h" id="whats-new">
     <p class="eyebrow">Changelog</p>
-    <h2 id="new-h">What’s new</h2>
+    <h2 class="sec-h" id="new-h">What’s <em class="s">new</em></h2>
     <p class="sec-lede">The latest additions, newest first.</p>
     <p class="status" id="new-status">Loading the list…</p>
     <ol class="log" id="log" hidden></ol>
@@ -132,7 +161,7 @@ h2{font-weight:900;font-size:clamp(1.8rem,4.6vw,2.7rem);line-height:1.05;letter-
 
   <section class="sec wrap" aria-labelledby="all-h" id="all">
     <p class="eyebrow">By tab</p>
-    <h2 id="all-h">Everything you can do</h2>
+    <h2 class="sec-h" id="all-h">Everything <em class="s">you can do</em></h2>
     <p class="sec-lede">The app has five tabs: Queue, Boards, Feed, Fun and Me. Pick one to see only what’s there, or Keyboard for the desktop shortcuts.</p>
     <div class="chips" id="chips" role="group" aria-label="Show features from" hidden></div>
     <p class="sr" id="filter-live" aria-live="polite"></p>
@@ -140,12 +169,12 @@ h2{font-weight:900;font-size:clamp(1.8rem,4.6vw,2.7rem);line-height:1.05;letter-
     <div id="areas"></div>
   </section>
 
-  <section class="band" aria-labelledby="band-h">
-    <div class="wrap band-inner">
-      <h2 id="band-h">Try it all yourself.</h2>
-      <p>Pick a nickname and you’re in. Free, and no email needed.</p>
-      <a class="btn ticket" href="app/">Join now</a>
-      <p>Already a member? <a href="app/#login">Log in</a>.</p>
+  <section class="end" aria-labelledby="end-h">
+    <h2 id="end-h">Try it all <em class="s">yourself.</em></h2>
+    <p>Pick a nickname and you’re in. Free, and no email needed.</p>
+    <div class="btns">
+      <a class="btn" href="app/">Join now</a>
+      <a class="btn ghost" href="app/#login">Log in</a>
     </div>
   </section>
 </main>
@@ -166,6 +195,12 @@ const shortDate = s => { const [, m, d] = s.split('-').map(Number); return `${d}
 const dayNo = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
 const LOG_FIRST = 5;   // entries shown before "Show all"
 const NEW_DAYS = 7;    // features this recent (to the newest one) get a New tag
+const COLORS = {queue: 'var(--c-queue)', boards: 'var(--c-boards)', feed: 'var(--c-feed)', fun: 'var(--c-fun)', me: 'var(--c-me)', keys: 'var(--c-keys)'};
+
+/* top bar gets a line once the page scrolls */
+const bar = $('#bar');
+const onScroll = () => bar.classList.toggle('scrolled', scrollY > 8);
+addEventListener('scroll', onScroll, {passive: true}); onScroll();
 
 function fail() {
   const msg = 'The list didn’t load. Refresh the page, or open the app to see everything for yourself.';
@@ -179,13 +214,14 @@ function render(data) {
   const dated = all.filter(f => isYmd(f.date)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   const newest = dated.length ? dated[0].date : null;
   const isNew = f => newest && isYmd(f.date) && dayNo(newest) - dayNo(f.date) < NEW_DAYS;
+  const color = id => COLORS[id] || 'var(--c-keys)';
 
   /* at a glance */
   const stats = $('#stats');
-  const stat = (n, label) => { const li = el('li'); li.append(el('span', 'led', String(n).padStart(2, '0')), document.createTextNode(label)); stats.append(li); };
-  stat(all.length, ' features and counting');
-  if (dated.length) stat(dated.length, isYmd(data.launched) ? ` added since launch on ${shortDate(data.launched)}` : ' added since launch');
-  if (newest) { const li = el('li'); li.append(document.createTextNode('Latest: '), el('b', null, dated[0].name)); stats.append(li); }
+  const stat = (n, label) => { const li = el('li'); li.append(el('b', null, String(n)), el('span', null, label)); stats.append(li); };
+  stat(all.length, 'features and counting');
+  if (dated.length) stat(dated.length, isYmd(data.launched) ? `added since launch on ${shortDate(data.launched)}` : 'added since launch');
+  if (dated.length) stat(dated.filter(isNew).length, 'new in the last week');
   stats.hidden = false;
 
   /* what's new */
@@ -199,15 +235,15 @@ function render(data) {
       const body = el('div');
       const b = el('b', null, f.name);
       const area = areas.find(a => a.id === f.area);
-      b.append(el('span', 'area', area.name));
+      const tag = el('span', 'area', area.name); tag.style.background = color(area.id);
+      b.append(tag);
       body.append(b, el('p', null, f.text));
       li.append(t, body);
       log.append(li);
     });
     $('#new-status').hidden = true;
     log.hidden = false;
-    const extra = dated.length - LOG_FIRST;
-    if (extra > 0) {
+    if (dated.length > LOG_FIRST) {
       const label = open => (open ? 'Show fewer' : `Show all ${dated.length} updates`);
       more.textContent = label(false);
       more.hidden = false;
@@ -221,17 +257,19 @@ function render(data) {
     }
   }
 
-  /* everything, by tab: dated features first within each tab, newest first */
+  /* everything, by tab: each tab on its own coloured panel, newest features first */
   const box = $('#areas');
   const sections = [];
-  for (const a of areas) {
+  areas.forEach((a, idx) => {
     const list = all.filter(f => f.area === a.id).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
-    if (!list.length) continue;
+    if (!list.length) return;
     const sec = el('section', 'area-sec');
+    sec.style.background = color(a.id);
     const hid = 'area-' + a.id;
     sec.setAttribute('aria-labelledby', hid);
     const head = el('div', 'area-head');
     const h = el('h3', null, a.name); h.id = hid;
+    h.append(el('span', null, String(idx + 1).padStart(2, '0')));
     head.append(h, el('p', null, a.blurb || ''));
     const ul = el('ul', 'grid');
     for (const f of list) {
@@ -243,7 +281,7 @@ function render(data) {
     sec.append(head, ul);
     box.append(sec);
     sections.push({id: a.id, name: a.name, count: list.length, sec});
-  }
+  });
   $('#all-status').hidden = true;
 
   /* filter chips */
