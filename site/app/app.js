@@ -809,6 +809,9 @@ function meHTML() {
   ${helpHTML()}
   <h3>Try this</h3>
   <ul class="tips"><li>Log moves on Queue and climb Grind of the Week.</li><li>Make a meme card with Share my day.</li><li>Post in the Feed, anonymously if you like.</li><li>Get a full line in Rejection Bingo.</li><li>Turn on calm mode above on heavy days.</li></ul>
+  <div class="settings">
+    <a class="set" href="/features.html" data-k="features"><span><b>See every feature</b><small>Everything the app can do, tab by tab, and what’s new this week.</small></span></a>
+  </div>
   <h3>Account</h3>
   <div class="settings">
     <a class="set" href="/api/me/export" download data-k="export"><span><b>Download my data</b><small>Everything iAmUnemployed stores about you, in one file.</small></span></a>

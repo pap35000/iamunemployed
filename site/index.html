@@ -77,6 +77,11 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .logo{display:flex;align-items:center;font:900 22px/1 var(--f-display);letter-spacing:-.02em;white-space:nowrap}
 .mark{display:inline-grid;place-items:center;width:24px;height:27px;margin-right:3px;border-radius:6px;background:var(--ticket);color:var(--ticket-ink);font:800 16px var(--f-mono);letter-spacing:0}
 .mark.esc{background:var(--escape);color:var(--on-escape)}
+.nav{display:flex;align-items:center;gap:6px}
+.nav-link{font:700 15px var(--f-body);padding:8px 10px;min-height:42px;display:inline-flex;align-items:center;text-decoration:none;color:var(--muted)}
+.nav-link:hover{color:var(--ink)}
+header.top{flex-wrap:wrap;row-gap:4px}
+@media (max-width:420px){.nav{gap:0}.nav-link{padding-inline:8px}.login{padding-inline:12px}}
 .login{font:700 15px var(--f-body);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;min-height:42px;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
 
 /* hero */
@@ -192,7 +197,7 @@ h2{font-weight:900;font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;letter-spac
 
 <header class="top wrap">
   <div class="logo"><span class="mark" aria-hidden="true">i</span><span aria-hidden="true">AmUnemployed</span><span class="sr">iAmUnemployed</span></div>
-  <a class="login" href="app/#login">Log in</a>
+  <nav class="nav" aria-label="Site"><a class="nav-link" href="features.html">Features</a><a class="login" href="app/#login">Log in</a></nav>
 </header>
 
 <main>
@@ -271,6 +276,7 @@ h2{font-weight:900;font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;letter-spac
         <p>Land a job and the whole queue celebrates. Your profile flips to iWasUnemployed, and you can help the next person in line.</p>
       </article>
     </div>
+    <a class="btn ghost small" href="features.html" style="align-self:flex-start;margin-top:8px">See every feature and what’s new</a>
   </section>
 
   <section class="sec wrap" aria-labelledby="ladder-h">
@@ -320,7 +326,7 @@ h2{font-weight:900;font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;letter-spac
 
 <footer class="foot wrap">
   <p>Having a hard time right now? <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a> lists free, confidential support lines in your country.</p>
-  <p>iAmUnemployed · 2026 · No real name, no email, no ads. <a href="privacy.html">Privacy</a></p>
+  <p>iAmUnemployed · 2026 · No real name, no email, no ads. <a href="features.html">Features</a> · <a href="privacy.html">Privacy</a></p>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
