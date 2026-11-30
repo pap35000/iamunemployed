@@ -14,7 +14,7 @@ This repository holds the waitlist website, the app with its server and database
 
 | Path | What it is |
 |---|---|
-| `site/` | Everything visitors load: the waitlist page, the privacy page, and the app. This is the folder Cloudflare Pages publishes. |
+| `site/` | Everything visitors load: the front page, the Features page, the privacy page, and the app. App screenshots for the front page are in `site/img/`. This is the folder Cloudflare Pages publishes. |
 | `site/features.html` | The public Features page: every feature, tab by tab, and a What's new list. It reads `site/features.json`, where each new feature gets one entry. |
 | `site/app/` | The app: account, daily check-in, leaderboards, feed, games. It saves everything through the API. |
 | `functions/` | Tells Cloudflare Pages to send every `/api/*` request to the server code. |

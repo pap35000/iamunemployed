@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features · iAmUnemployed</title>
 <meta name="description" content="Everything you can do in iAmUnemployed, tab by tab, and what’s new. A new feature lands almost every day.">
-<meta name="theme-color" content="#EEF1F4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#11161C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EEF1F4">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,21 +26,6 @@
   --f-body:"Commissioner","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#11161C; --paper:#19202A; --ink:#E5EAF0; --muted:#9AA6B5; --line:#2B3542;
-  --ticket:#E9B92B; --ticket-ink:#2A2100; --ticket-soft:#3A3112;
-  --escape:#4CC3A2; --on-escape:#06231B; --escape-soft:#163A31;
-  --led:#FF6A45; --led-bg:#0B0908;
-  --band:#0A0E13; --on-band:#E5EAF0; --on-band-muted:#9AA6B5;
-  color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#11161C; --paper:#19202A; --ink:#E5EAF0; --muted:#9AA6B5; --line:#2B3542;
-  --ticket:#E9B92B; --ticket-ink:#2A2100; --ticket-soft:#3A3112;
-  --escape:#4CC3A2; --on-escape:#06231B; --escape-soft:#163A31;
-  --led:#FF6A45; --led-bg:#0B0908;
-  --band:#0A0E13; --on-band:#E5EAF0; --on-band-muted:#9AA6B5;
-  color-scheme:dark}
-
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--f-body);-webkit-font-smoothing:antialiased}

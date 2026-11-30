@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iAmUnemployed · Unemployed? Take a number.</title>
-<meta name="description" content="A community for people between jobs. Count your days, collect ridiculous titles, swap stories with people who get it, and celebrate when someone escapes. Free, no email needed.">
-<meta name="theme-color" content="#EEF1F4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#11161C" media="(prefers-color-scheme: dark)">
+<meta name="description" content="A community for people between jobs. Count your days, log every application, swap stories with people who get it, and celebrate when someone escapes. Free, no email needed.">
+<meta name="theme-color" content="#FAFAF6">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -24,302 +24,278 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
-
-<!-- Visit counts without cookies. On Netlify (or any host other than Cloudflare Pages), remove the comment marks around
-     the next line and paste your token from Cloudflare Web Analytics. On Cloudflare Pages you only turn it on in the dashboard.
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "YOUR-TOKEN"}'></script>
--->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@700&display=swap">
 
 <style>
-/* Layout: mobile-first single column; on wide screens the hero splits into the pitch (left) and the live queue ticket (right), then features, the rank ladder, example cards and house rules stack below, ending in a dark sign-up band */
+/* Layout: a light, product-led page. Sticky top bar; a big centred headline; a fanned row of five real app
+   screens; a statement that sharpens as you scroll; giant numbers; one alternating row per app tab;
+   the latest features from features.json; house rules; a closing call to join. Always light. */
 :root{
-  --bg:#EEF1F4; --paper:#FFFFFF; --ink:#18212C; --muted:#5A6676; --line:#D5DCE4;
-  --ticket:#F2C230; --ticket-ink:#2A2100; --ticket-soft:#FBF0C9;
-  --escape:#1B7F67; --on-escape:#FFFFFF; --escape-soft:#DCF1EA;
-  --led:#C8361B; --led-bg:#1A1412;
-  --band:#18212C; --on-band:#EEF1F4; --on-band-muted:#AEB8C5;
-  --shadow:rgba(24,33,44,.28);
-  --f-display:"Commissioner","Segoe UI",system-ui,sans-serif;
-  --f-body:"Commissioner","Segoe UI",system-ui,sans-serif;
+  --bg:#FAFAF6; --paper:#FFFFFF; --ink:#111418; --muted:#5B6470; --line:#E4E4DC;
+  --accent:#1B7F67; --accent-soft:#DDF2EA;
+  --ticket:#F2C230; --ticket-ink:#2A2100;
+  --c-queue:#FBE7A1; --c-boards:#CFE8DD; --c-feed:#E3DCF7; --c-fun:#FAD9C8; --c-me:#D5E6F7;
+  --f-sans:"Commissioner","Segoe UI",system-ui,sans-serif;
+  --f-serif:"Instrument Serif",Georgia,"Times New Roman",serif;
   --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#11161C; --paper:#19202A; --ink:#E5EAF0; --muted:#9AA6B5; --line:#2B3542;
-  --ticket:#E9B92B; --ticket-ink:#2A2100; --ticket-soft:#3A3112;
-  --escape:#4CC3A2; --on-escape:#06231B; --escape-soft:#163A31;
-  --led:#FF6A45; --led-bg:#0B0908;
-  --band:#0A0E13; --on-band:#E5EAF0; --on-band-muted:#9AA6B5;
-  --shadow:rgba(0,0,0,.6);
-  color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#11161C; --paper:#19202A; --ink:#E5EAF0; --muted:#9AA6B5; --line:#2B3542;
-  --ticket:#E9B92B; --ticket-ink:#2A2100; --ticket-soft:#3A3112;
-  --escape:#4CC3A2; --on-escape:#06231B; --escape-soft:#163A31;
-  --led:#FF6A45; --led-bg:#0B0908;
-  --band:#0A0E13; --on-band:#E5EAF0; --on-band-muted:#9AA6B5;
-  --shadow:rgba(0,0,0,.6);
-  color-scheme:dark}
-
 [hidden]{display:none!important}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--f-body);-webkit-font-smoothing:antialiased}
-button,input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+html{scroll-behavior:smooth}
+[id]{scroll-margin-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 var(--f-sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
-.wrap{max-width:1120px;margin-inline:auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1200px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+h1,h2,h3{margin:0;font-family:var(--f-sans);text-wrap:balance}
+em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;color:var(--accent);letter-spacing:-.01em}
 .eyebrow{font:700 12px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
-h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 
 /* top bar */
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:20px}
-.logo{display:flex;align-items:center;font:900 22px/1 var(--f-display);letter-spacing:-.02em;white-space:nowrap}
-.mark{display:inline-grid;place-items:center;width:24px;height:27px;margin-right:3px;border-radius:6px;background:var(--ticket);color:var(--ticket-ink);font:800 16px var(--f-mono);letter-spacing:0}
-.mark.esc{background:var(--escape);color:var(--on-escape)}
-.nav{display:flex;align-items:center;gap:6px}
-.nav-link{font:700 15px var(--f-body);padding:8px 10px;min-height:42px;display:inline-flex;align-items:center;text-decoration:none;color:var(--muted)}
-.nav-link:hover{color:var(--ink)}
-header.top{flex-wrap:wrap;row-gap:4px}
-@media (max-width:420px){.nav{gap:0}.nav-link{padding-inline:8px}.login{padding-inline:12px}}
-.login{font:700 15px var(--f-body);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;min-height:42px;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+.bar{position:sticky;top:0;z-index:10;background:rgba(250,250,246,.86);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+.bar.scrolled{border-bottom-color:var(--line)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:68px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;font:900 21px/1 var(--f-sans);letter-spacing:-.02em;white-space:nowrap;text-decoration:none}
+.mark{display:inline-grid;place-items:center;width:23px;height:26px;margin-right:3px;border-radius:6px;background:var(--ticket);color:var(--ticket-ink);font:800 15px var(--f-mono)}
+.nav{display:flex;align-items:center;gap:4px}
+.nav a{font:700 15px var(--f-sans);text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;min-height:42px;padding:8px 12px;border-radius:999px}
+.nav .plain{color:var(--muted)} .nav .plain:hover{color:var(--ink)}
+.nav .pill{background:var(--ink);color:var(--bg);padding-inline:18px}
+@media (max-width:520px){.bar .wrap{gap:6px}.logo{font-size:18px}.mark{width:21px;height:24px;font-size:14px}.nav{gap:0}.nav .hide-s{display:none}.nav a{font-size:14px;padding-inline:8px}.nav .pill{padding-inline:13px}}
+
+/* buttons */
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:14px 26px;border-radius:999px;font:800 17px/1.2 var(--f-sans);text-decoration:none;text-align:center;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);transition:transform .15s}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.btn:hover{transform:translateY(-1px)}}
 
 /* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:center;padding-block:20px 64px}
-@media (min-width:900px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;padding-block:40px 96px}}
-.pitch{display:flex;flex-direction:column;align-items:flex-start;gap:20px;min-width:0}
-h1{font-weight:900;font-size:clamp(2.7rem,8.6vw,5.3rem);line-height:1.0;letter-spacing:-.035em}
-.hl{background:var(--ticket);color:var(--ticket-ink);padding:0 .14em;border-radius:.12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.lede{font-size:clamp(1.06rem,2.3vw,1.25rem);color:var(--muted);max-width:34em;margin:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:800 17px/1.2 var(--f-body);border:0;border-radius:14px;padding:15px 22px;min-height:54px;text-decoration:none;text-align:center;cursor:pointer;background:var(--ink);color:var(--bg)}
-.btn.ticket{background:var(--ticket);color:var(--ticket-ink)}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.btn.small{min-height:46px;padding:10px 16px;font-size:15px;font-weight:700}
-.btn[aria-disabled="true"]{opacity:.65;cursor:default}
-.btn:disabled{opacity:.6;cursor:wait}
-.note{font-size:14px;color:var(--muted);margin:0}
+.hero{text-align:center;padding-block:clamp(48px,9vw,110px) 28px;display:flex;flex-direction:column;align-items:center;gap:22px}
+.hero h1{font-weight:800;font-size:clamp(3.1rem,10.5vw,8.2rem);line-height:.95;letter-spacing:-.045em}
+.hero h1 em.s{font-size:1.08em;letter-spacing:-.02em}
+.lede{font-size:clamp(1.08rem,2.3vw,1.32rem);color:var(--muted);max-width:34em;margin:0 auto}
+.small{font-size:14px;color:var(--muted);margin:0}
 
-/* the ticket machine */
-.machine{display:flex;flex-direction:column;gap:18px;width:100%;max-width:460px;justify-self:center;min-width:0}
-.tk{position:relative;background:var(--ticket);color:var(--ticket-ink);border-radius:22px;padding:28px 24px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 30px 60px -32px var(--shadow)}
-.tk::before,.tk::after{content:"";position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:var(--bg);transform:translateY(-50%)}
-.tk::before{left:-11px}.tk::after{right:-11px}
-.tk-label,.tk-sub{font:700 12px var(--f-mono);letter-spacing:.14em;text-transform:uppercase}
-.led{font:700 14px var(--f-mono);background:var(--led-bg);color:var(--led);padding:3px 8px;border-radius:6px;letter-spacing:.06em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.led.big{font-size:clamp(58px,17vw,86px);line-height:1.05;padding:8px 18px;border-radius:12px;margin:6px 0 2px}
-.pill{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 14px/1.4 var(--f-body);padding:4px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--line)}
-.pill.on-tk{background:rgba(255,255,255,.55);border-color:transparent;color:var(--ticket-ink);margin-top:8px;font-size:15px}
-.tk-line{margin:4px 0 0;font-weight:600;font-size:15px;line-height:1.45;max-width:24em}
-.stamp{position:absolute;top:14px;right:16px;font:700 10.5px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:6px;padding:2px 6px;transform:rotate(5deg);opacity:.75}
-.picker{display:flex;flex-direction:column;gap:10px}
-.picker label{font-weight:800;font-size:16px}
-input[type="date"]{width:100%;min-height:52px;font:600 17px var(--f-body);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
-.quick{display:flex;flex-wrap:wrap;gap:8px}
-.chip{font:700 14px var(--f-body);border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;min-height:42px;cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.share{display:flex;flex-wrap:wrap;gap:10px}
-.share .btn{flex:1 1 150px}
-#cap-fallback{width:100%;min-height:100px;font:500 15px/1.45 var(--f-body);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
-
-/* sections */
-.sec{padding-block:56px;display:flex;flex-direction:column;gap:14px}
-@media (min-width:900px){.sec{padding-block:80px}}
-h2{font-weight:900;font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;letter-spacing:-.03em}
-.sec-lede{color:var(--muted);max-width:40em;margin:0}
-.sec-body{margin-top:18px}
-
-.features{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-@media (min-width:720px){.features{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.feat{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.feat h3{font-weight:800;font-size:21px;line-height:1.2}
-.feat p{margin:0;color:var(--muted);font-size:16px}
-.art{background:var(--bg);border-radius:14px;padding:16px;min-height:112px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
-.mini-board{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px}
-.mini-board li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
-.mini-board li span:first-child{font:700 12px var(--f-mono);color:var(--muted)}
-.mini-board b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini-board li.me b{color:var(--muted)}
-.mini-post{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.45}
-.mini-post p{margin:0 0 8px}
-.mini-reacts{display:flex;flex-wrap:wrap;gap:6px}
-.mini-reacts span{font:600 12px var(--f-body);border:1px solid var(--line);border-radius:999px;padding:2px 8px;background:var(--bg)}
-.flip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;font:900 18px/1 var(--f-display);letter-spacing:-.02em}
-.flip .arrow{font:700 16px var(--f-mono);color:var(--muted)}
-.flip span.word{display:flex;align-items:center}
-
-.ladder{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.ladder li{display:grid;grid-template-columns:118px minmax(0,1fr) auto;align-items:center;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
-.ladder .range{font:700 13px var(--f-mono);letter-spacing:.04em;color:var(--muted)}
-.ladder .rank{min-width:0}
-.ladder .rank b{display:block;font:800 18px/1.25 var(--f-display)}
-.ladder .rank small{display:block;font-size:14px;color:var(--muted)}
-.ladder .tag{font:700 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;border-radius:6px;padding:3px 7px;background:var(--ticket-ink);color:var(--ticket);visibility:hidden}
-.ladder li.current{background:var(--ticket);border-color:transparent;color:var(--ticket-ink)}
-.ladder li.current .range,.ladder li.current .rank small{color:var(--ticket-ink)}
-.ladder li.current .tag{visibility:visible}
-.ladder li.esc{background:var(--escape-soft);border-color:transparent}
-.ladder li.esc .rank b{color:var(--escape)}
-@media (max-width:540px){.ladder li{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.ladder .range{grid-column:1 / -1}}
-
-.memes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,82%);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin}
-.memes>*{scroll-snap-align:start}
-@media (min-width:820px){.memes{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;padding-bottom:0}}
-.meme{aspect-ratio:1/1;max-width:100%;border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg)}
-.meme .top{font:700 12px var(--f-mono);letter-spacing:.1em;opacity:.8}
-.meme .big{font:900 clamp(20px,2.3vw,25px)/1.16 var(--f-display)}
-.meme .foot{display:flex;justify-content:space-between;gap:8px;font:600 12px var(--f-mono)}
-.meme.y{background:var(--ticket);color:var(--ticket-ink)}
-.meme.g{background:var(--escape);color:var(--on-escape)}
-
-.rules{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
-@media (min-width:820px){.rules{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}}
-.rules li{border-top:3px solid var(--ink);padding-top:14px;color:var(--muted);font-size:16px}
-.rules b{display:block;color:var(--ink);font:800 19px/1.25 var(--f-display);margin-bottom:6px}
-
-.band{background:var(--band);color:var(--on-band)}
-.band-inner{padding-block:72px;display:flex;flex-direction:column;align-items:flex-start;gap:18px}
-.band h2{color:var(--on-band)}
-.band p{margin:0;color:var(--on-band-muted);max-width:36em}
-.band .note{color:var(--on-band-muted)}
-
-.foot{padding-block:28px 44px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted)}
-.foot p{margin:0;max-width:60em}
-
-.toast{position:fixed;z-index:20;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font:600 15px/1.4 var(--f-body);text-align:center;box-shadow:0 12px 30px -10px var(--shadow)}
-@media (prefers-reduced-motion:no-preference){
-  .toast:not([hidden]){animation:pop .2s ease-out}
-  .chip:active,.btn:active{transform:scale(.98)}
+/* the row of app screens */
+.screens{list-style:none;margin:0 auto;padding:32px 16px 64px;display:flex;gap:18px;justify-content:center;align-items:flex-end;perspective:1600px;max-width:1360px}
+.screens li{flex:0 0 auto;width:clamp(170px,17vw,230px);border-radius:30px;padding:14px 14px 0;display:flex;flex-direction:column;gap:12px;transform-origin:50% 100%}
+.screens li:nth-child(1){background:var(--c-queue);transform:rotateY(18deg) translateY(30px)}
+.screens li:nth-child(2){background:var(--c-boards);transform:rotateY(9deg) translateY(10px)}
+.screens li:nth-child(3){background:var(--c-feed);transform:translateY(-6px);width:clamp(190px,19vw,260px)}
+.screens li:nth-child(4){background:var(--c-fun);transform:rotateY(-9deg) translateY(10px)}
+.screens li:nth-child(5){background:var(--c-me);transform:rotateY(-18deg) translateY(30px)}
+.screens .lbl{display:flex;justify-content:space-between;align-items:baseline;padding:4px 6px 0;font:800 17px var(--f-sans)}
+.screens .lbl span{font:700 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;opacity:.65}
+.phone{border-radius:22px 22px 0 0;overflow:hidden;box-shadow:0 -1px 0 rgba(0,0,0,.04),0 18px 40px -18px rgba(17,20,24,.35);background:#fff;aspect-ratio:390/700}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top}
+@media (max-width:860px){
+  .screens{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;perspective:none;padding:20px 16px 40px;scrollbar-width:none}
+  .screens::-webkit-scrollbar{display:none}
+  .screens li,.screens li:nth-child(n){transform:none;width:72vw;max-width:280px;scroll-snap-align:center}
 }
-@keyframes pop{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.swipe{display:none;text-align:center;margin:-24px 0 24px}
+@media (max-width:860px){.swipe{display:block}}
+
+/* statement */
+.statement{padding-block:clamp(64px,12vw,150px)}
+.statement p{margin:0;font-weight:700;font-size:clamp(2rem,5.8vw,4.6rem);line-height:1.08;letter-spacing:-.035em;max-width:16em}
+.statement .w{transition:opacity .5s,filter .5s}
+.statement .w.dim{opacity:.16;filter:blur(2px)}
+
+/* numbers */
+.nums{list-style:none;margin:0;padding:0 0 clamp(56px,10vw,120px);display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,5vw,56px)}
+@media (min-width:860px){.nums{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.nums li{border-top:1.5px solid var(--ink);padding-top:18px}
+.nums b{display:block;font:400 clamp(5rem,13vw,9.5rem)/.9 var(--f-serif);font-style:italic;color:var(--accent);letter-spacing:-.03em}
+.nums span{display:block;margin-top:10px;font-weight:700;font-size:20px;line-height:1.3}
+.nums small{display:block;color:var(--muted);font-size:16px;margin-top:4px}
+
+/* one row per tab */
+.tabs{display:flex;flex-direction:column;gap:clamp(56px,9vw,110px);padding-bottom:clamp(64px,10vw,130px)}
+.tabs-head{display:flex;flex-direction:column;gap:12px;max-width:44em}
+.tabs-head h2,.sec-h{font-weight:800;font-size:clamp(2.2rem,6vw,4.4rem);line-height:1;letter-spacing:-.04em}
+.row{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:center}
+@media (min-width:860px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px}.row:nth-child(odd) .shot{order:2}}
+.shot{border-radius:32px;padding:36px 36px 0;display:flex;justify-content:center;overflow:hidden}
+.shot .phone{width:min(300px,78%);aspect-ratio:390/760}
+.copy{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.copy .eyebrow{color:var(--ink)}
+.copy h3{font-weight:800;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.05;letter-spacing:-.035em}
+.copy p{margin:0;color:var(--muted);max-width:30em}
+.copy ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.copy li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-weight:600}
+.copy li::before{content:"";width:9px;height:9px;margin-top:.55em;border-radius:50%;background:var(--accent)}
+.link{font-weight:800;text-decoration:none;border-bottom:2px solid var(--ticket);padding-bottom:1px}
+.link:hover{border-bottom-color:var(--ink)}
+
+/* latest features */
+.latest{padding-block:clamp(56px,9vw,110px);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+.latest-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.cards{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:760px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:8px}
+.card time{font:700 12px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.card b{font-weight:800;font-size:21px;line-height:1.2;letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted);font-size:16px}
+
+/* house rules */
+.rules{padding-block:clamp(56px,9vw,110px);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media (min-width:860px){.rules{grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:40px}}
+.rules h2{font-weight:800;font-size:clamp(2rem,4.6vw,3rem);line-height:1;letter-spacing:-.035em}
+.rule b{display:block;font-weight:800;font-size:19px;line-height:1.25;margin-bottom:6px}
+.rule p{margin:0;color:var(--muted);font-size:16px}
+
+/* closing */
+.end{margin:0 auto clamp(40px,6vw,72px);max-width:1200px;padding:clamp(48px,8vw,96px) 24px;border-radius:40px;background:var(--ticket);color:var(--ticket-ink);text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px}
+@media (max-width:1232px){.end{margin-inline:16px}}
+.end h2{font-weight:800;font-size:clamp(2.4rem,7vw,5.4rem);line-height:.98;letter-spacing:-.045em}
+.end em.s{color:var(--ticket-ink)}
+.end p{margin:0;font-size:18px}
+.end .btn{background:var(--ticket-ink);border-color:var(--ticket-ink);color:var(--ticket)}
+.end .btn.ghost{background:transparent;color:var(--ticket-ink);border-color:rgba(42,33,0,.35)}
+
+.foot{padding-block:8px 48px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted)}
+.foot p{margin:0}
+
+/* gentle entrance as sections scroll in */
+@media (prefers-reduced-motion:no-preference){
+  .js .rise{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+  .js .rise.in{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
 
-<header class="top wrap">
-  <div class="logo"><span class="mark" aria-hidden="true">i</span><span aria-hidden="true">AmUnemployed</span><span class="sr">iAmUnemployed</span></div>
-  <nav class="nav" aria-label="Site"><a class="nav-link" href="features.html">Features</a><a class="login" href="app/#login">Log in</a></nav>
+<header class="bar" id="bar">
+  <div class="wrap">
+    <a class="logo" href="./"><span class="mark" aria-hidden="true">i</span><span aria-hidden="true">AmUnemployed</span><span class="sr">iAmUnemployed</span></a>
+    <nav class="nav" aria-label="Site">
+      <a class="plain" href="features.html">Features</a>
+      <a class="plain hide-s" href="app/#login">Log in</a>
+      <a class="pill" href="app/">Join now</a>
+    </nav>
+  </div>
 </header>
 
 <main>
   <section class="hero wrap" aria-labelledby="hero-h">
-    <div class="pitch">
-      <p class="eyebrow">For people between jobs</p>
-      <h1 id="hero-h">Unemployed? <span class="hl">Take a number.</span></h1>
-      <p class="lede">iAmUnemployed is a community for the job hunt. Count your days, collect ridiculous titles, swap stories with people who get it, and celebrate loudly when someone escapes.</p>
-      <a class="btn ticket" href="app/">Join now</a>
-      <p class="note">Pick a nickname and you’re in. Free, and no email needed.</p>
+    <p class="eyebrow">For people between jobs</p>
+    <h1 id="hero-h">Unemployed?<br><em class="s">Take</em> a <em class="s">number.</em></h1>
+    <p class="lede">A free community for the job hunt. Count your days, log every application, swap stories with people who get it, and celebrate loudly when someone escapes.</p>
+    <div class="btns">
+      <a class="btn" href="app/">Join now, it’s free</a>
+      <a class="btn ghost" href="#inside">See how it works</a>
     </div>
-
-    <div class="machine">
-      <div class="tk" id="tk">
-        <span class="stamp" id="stamp">Example</span>
-        <div class="tk-label">Your number</div>
-        <span class="led big" id="tk-num" aria-hidden="true">0147</span>
-        <div class="tk-sub">days in the queue</div>
-        <span class="pill on-tk" id="tk-title">PhD in Iced Coffee</span>
-        <p class="tk-line" id="tk-line">Thesis: the ATS never sleeps.</p>
-      </div>
-      <p class="sr" id="tk-live" aria-live="polite"></p>
-      <form class="picker" id="picker" novalidate>
-        <label for="start">When did your job search start?</label>
-        <input type="date" id="start">
-        <div class="quick" role="group" aria-label="Quick picks">
-          <button type="button" class="chip" data-days="7" aria-pressed="false">1 week</button>
-          <button type="button" class="chip" data-days="30" aria-pressed="false">1 month</button>
-          <button type="button" class="chip" data-days="91" aria-pressed="false">3 months</button>
-          <button type="button" class="chip" data-days="182" aria-pressed="false">6 months</button>
-          <button type="button" class="chip" data-days="366" aria-pressed="false">1 year+</button>
-        </div>
-      </form>
-      <div class="share">
-        <button type="button" class="btn ghost small" id="save-img" hidden>Save as image</button>
-        <button type="button" class="btn ghost small" id="copy-cap">Copy caption</button>
-      </div>
-      <p class="note" id="share-note">Screenshot your ticket and post it with #iAmUnemployed.</p>
-      <label class="sr" for="cap-fallback">Caption to copy</label>
-      <textarea id="cap-fallback" readonly hidden></textarea>
-    </div>
+    <p class="small">Pick a nickname and you’re in. No email, no real name. <a href="app/#login">Log in</a></p>
   </section>
 
-  <section class="sec wrap" aria-labelledby="what-h">
-    <p class="eyebrow">What’s inside</p>
-    <h2 id="what-h">Built for the waiting part of the job hunt</h2>
-    <div class="features sec-body">
-      <article class="feat">
-        <div class="art" aria-hidden="true"><span class="led">0147</span><span class="pill">PhD in Iced Coffee</span></div>
-        <h3>Count your days</h3>
-        <p>A queue ticket instead of quiet shame. Log applications, interviews and even rejections. It all counts as effort.</p>
-      </article>
-      <article class="feat">
-        <div class="art" aria-hidden="true">
-          <ol class="mini-board">
-            <li><span>1</span><b>CoffeeShopCEO</b><span class="led">0412</span></li>
-            <li><span>2</span><b>Resume_v47_FINAL</b><span class="led">0389</span></li>
-            <li class="me"><span>3</span><b>You?</b><span class="led">????</span></li>
-          </ol>
-        </div>
-        <h3>Leaderboards you can laugh at</h3>
-        <p>Legends of the Queue, The Escapees and Grind of the Week. Opt-in, and always under a nickname.</p>
-      </article>
-      <article class="feat">
-        <div class="art" aria-hidden="true">
-          <div class="mini-post"><p>Applied at 2:59am. Rejected at 3:02am. Respect the efficiency, I guess.</p><div class="mini-reacts"><span>Same 214</span><span>Hug 41</span><span>Haha 532</span></div></div>
-        </div>
-        <h3>People who get it</h3>
-        <p>An anonymous feed for rejections, interviews, wins and bad days. Plus Rejection Bingo and Unicorn of the Week.</p>
-      </article>
-      <article class="feat">
-        <div class="art" aria-hidden="true">
-          <div class="flip"><span class="word"><span class="mark">i</span>AmUnemployed</span><span class="arrow">→</span><span class="word"><span class="mark esc">i</span>WasUnemployed</span></div>
-        </div>
-        <h3>A proper escape</h3>
-        <p>Land a job and the whole queue celebrates. Your profile flips to iWasUnemployed, and you can help the next person in line.</p>
-      </article>
-    </div>
-    <a class="btn ghost small" href="features.html" style="align-self:flex-start;margin-top:8px">See every feature and what’s new</a>
+  <ul class="screens" aria-label="The five tabs of the app">
+    <li><div class="lbl">Queue <span>01</span></div><div class="phone"><img src="img/app-home.webp" width="780" height="1688" alt="The Queue tab: a yellow ticket showing day 112 and the title PhD in Iced Coffee, a 20-day streak and last week’s review." fetchpriority="high"></div></li>
+    <li><div class="lbl">Boards <span>02</span></div><div class="phone"><img src="img/app-boards.webp" width="780" height="1688" alt="The Boards tab: Legends of the Queue, ranking members by days waited." loading="lazy"></div></li>
+    <li><div class="lbl">Feed <span>03</span></div><div class="phone"><img src="img/app-feed.webp" width="780" height="1688" alt="The Feed tab: posts from members with Same, Hug and Congrats reactions, including an escape." loading="lazy"></div></li>
+    <li><div class="lbl">Fun <span>04</span></div><div class="phone"><img src="img/app-fun.webp" width="780" height="1688" alt="The Fun tab: voting for the most absurd job ad, Unicorn of the Week." loading="lazy"></div></li>
+    <li><div class="lbl">Me <span>05</span></div><div class="phone"><img src="img/app-me.webp" width="780" height="1688" alt="The Me tab: totals of applications, interviews and rejections, streaks and support received." loading="lazy"></div></li>
+  </ul>
+  <p class="small swipe" aria-hidden="true">Swipe to see all five tabs →</p>
+
+  <section class="statement wrap" aria-label="Why it exists">
+    <p id="statement">Job hunting is a queue. Long, quiet and lonely. <em class="s">We can’t make it shorter.</em> We made it a lot less lonely.</p>
   </section>
 
-  <section class="sec wrap" aria-labelledby="ladder-h">
-    <p class="eyebrow">The ranks</p>
-    <h2 id="ladder-h">Which title are you?</h2>
-    <p class="sec-lede">Your title levels up the longer you wait. The joke is on the situation, never on you.</p>
-    <ol class="ladder sec-body" id="ladder">
-      <li data-tier="0"><span class="range">0–30 days</span><span class="rank"><b>On Vacation (Allegedly)</b></span><span class="tag">You</span></li>
-      <li data-tier="1"><span class="range">31–90 days</span><span class="rank"><b>LinkedIn Ambassador</b></span><span class="tag">You</span></li>
-      <li data-tier="2"><span class="range">91–180 days</span><span class="rank"><b>PhD in Iced Coffee</b></span><span class="tag">You</span></li>
-      <li data-tier="3"><span class="range">181–365 days</span><span class="rank"><b>Couch Sage</b></span><span class="tag">You</span></li>
-      <li data-tier="4"><span class="range">366+ days</span><span class="rank"><b>Living Legend</b></span><span class="tag">You</span></li>
-      <li class="esc"><span class="range">Got hired</span><span class="rank"><b>Escapee</b><small>Your profile flips to iWasUnemployed.</small></span><span class="tag">You</span></li>
-    </ol>
-  </section>
-
-  <section class="sec wrap" aria-labelledby="vibe-h">
-    <p class="eyebrow">The vibe</p>
-    <h2 id="vibe-h">Made for sharing</h2>
-    <p class="sec-lede">Every moment turns into a card for TikTok and Instagram. These are examples.</p>
-    <div class="memes sec-body">
-      <div class="meme"><span class="top">iAmUnemployed · DAY 147</span><span class="big">The ATS rejected me before a human could. Honestly, respect the efficiency.</span><span class="foot"><span>PhD in Iced Coffee</span><span>#iAmUnemployed</span></span></div>
-      <div class="meme y"><span class="top">UNICORN OF THE WEEK</span><span class="big">“Entry level. 5+ years experience. Must speak 4 languages. Salary: competitive.”</span><span class="foot"><span>412 votes</span><span>#unicornjobs</span></span></div>
-      <div class="meme g"><span class="top">iWasUnemployed · 214 DAYS</span><span class="big">I’m out. Thank you, queue. Now I’m coming back for the rest of you.</span><span class="foot"><span>Escapee #1,284</span><span>#iescaped</span></span></div>
-    </div>
-  </section>
-
-  <section class="sec wrap" aria-labelledby="rules-h">
-    <p class="eyebrow">House rules</p>
-    <h2 id="rules-h">Funny, never cruel</h2>
-    <ul class="rules sec-body">
-      <li><b>Laugh at the situation, never at people.</b>Jokes aimed at members get removed.</li>
-      <li><b>Private by default.</b>Leaderboards are opt-in, and you always appear under a nickname.</li>
-      <li><b>Calm mode for heavy days.</b>One switch hides every meme and leaderboard. Real support lines are always one tap away.</li>
+  <section class="wrap" aria-label="In numbers">
+    <ul class="nums">
+      <li class="rise"><b id="n-features">39</b><span>features in the app</span><small>And counting. See them all on the <a href="features.html">Features page</a>.</small></li>
+      <li class="rise"><b>1</b><span>new feature almost every day</span><small>The app gets better while you wait. Unlike most hiring processes.</small></li>
+      <li class="rise"><b>0</b><span>emails or real names needed</span><small>A nickname and a password. That’s the whole sign-up.</small></li>
     </ul>
   </section>
 
-  <section class="band" aria-labelledby="band-h">
-    <div class="wrap band-inner">
-      <h2 id="band-h">The queue is better together.</h2>
-      <p>Take your number, find people who get it, and be there when someone escapes.</p>
-      <a class="btn ticket" href="app/">Join now</a>
-      <p class="note">Pick a nickname and you’re in. Free, and no email needed. Already a member? <a href="app/#login">Log in</a>.</p>
+  <section class="tabs wrap" id="inside" aria-labelledby="inside-h">
+    <div class="tabs-head rise">
+      <p class="eyebrow">Inside the app</p>
+      <h2 id="inside-h">Five tabs. <em class="s">One</em> very long wait, made better.</h2>
+    </div>
+
+    <article class="row rise" aria-labelledby="t-queue">
+      <div class="shot" style="background:var(--c-queue)"><div class="phone"><img src="img/app-home.webp" width="780" height="1688" alt="" loading="lazy"></div></div>
+      <div class="copy">
+        <p class="eyebrow">01 · Queue</p>
+        <h3 id="t-queue">Your days, <em class="s">counted with style.</em></h3>
+        <p>A queue ticket instead of quiet shame. Your title levels up the longer you wait, from On Vacation (Allegedly) to Living Legend.</p>
+        <ul><li>Log applications, interviews and even rejections. It all counts.</li><li>Set a weekly goal and keep a daily streak.</li><li>Get a private review of last week, every Monday.</li></ul>
+        <a class="link" href="features.html">All Queue features</a>
+      </div>
+    </article>
+
+    <article class="row rise" aria-labelledby="t-feed">
+      <div class="shot" style="background:var(--c-feed)"><div class="phone"><img src="img/app-feed.webp" width="780" height="1688" alt="" loading="lazy"></div></div>
+      <div class="copy">
+        <p class="eyebrow">02 · Feed</p>
+        <h3 id="t-feed">People who <em class="s">actually get it.</em></h3>
+        <p>Share rejections, interviews, wins and bad days, under your nickname or anonymously. Nobody sees who reacted, only that they did.</p>
+        <ul><li>Eight categories, from Mental Health to Memes.</li><li>Same, Hug and Haha, and Congrats when someone escapes.</li><li>Referral posts from members who made it out.</li></ul>
+        <a class="link" href="features.html">All Feed features</a>
+      </div>
+    </article>
+
+    <article class="row rise" aria-labelledby="t-boards">
+      <div class="shot" style="background:var(--c-boards)"><div class="phone"><img src="img/app-boards.webp" width="780" height="1688" alt="" loading="lazy"></div></div>
+      <div class="copy">
+        <p class="eyebrow">03 · Boards</p>
+        <h3 id="t-boards">Leaderboards you can <em class="s">laugh at.</em></h3>
+        <p>Legends of the Queue, Grind of the Week and the Escapees wall. Always opt-in, always under a nickname.</p>
+        <a class="link" href="features.html">All Boards features</a>
+      </div>
+    </article>
+
+    <article class="row rise" aria-labelledby="t-fun">
+      <div class="shot" style="background:var(--c-fun)"><div class="phone"><img src="img/app-fun.webp" width="780" height="1688" alt="" loading="lazy"></div></div>
+      <div class="copy">
+        <p class="eyebrow">04 · Fun</p>
+        <h3 id="t-fun">Turn the absurd <em class="s">into a game.</em></h3>
+        <p>Vote for the most impossible job ad of the week, fill in Rejection Bingo, and collect badges like Ghost Whisperer and Thick Skin.</p>
+        <a class="link" href="features.html">All Fun features</a>
+      </div>
+    </article>
+
+    <article class="row rise" aria-labelledby="t-me">
+      <div class="shot" style="background:var(--c-me)"><div class="phone"><img src="img/app-me.webp" width="780" height="1688" alt="" loading="lazy"></div></div>
+      <div class="copy">
+        <p class="eyebrow">05 · Me</p>
+        <h3 id="t-me">Proof you’re <em class="s">doing the work.</em></h3>
+        <p>Your applications, interviews, moods and streaks, for your eyes only. And when you land a job, your profile flips to iWasUnemployed.</p>
+        <ul><li>Calm mode hides every joke on heavy days.</li><li>Download or delete everything, any time.</li></ul>
+        <a class="link" href="features.html">All Me features</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="latest wrap" aria-labelledby="latest-h" id="latest" hidden>
+    <div class="latest-head">
+      <div><p class="eyebrow">Fresh from the queue</p><h2 class="sec-h" id="latest-h">New <em class="s">this week</em></h2></div>
+      <a class="btn ghost" href="features.html">See every feature</a>
+    </div>
+    <ul class="cards" id="latest-cards"></ul>
+  </section>
+
+  <section class="rules wrap" aria-labelledby="rules-h">
+    <h2 id="rules-h">Funny, <em class="s">never cruel.</em></h2>
+    <div class="rule rise"><b>Laugh at the situation, never at people.</b><p>Jokes aimed at members get removed. Three reports hide a post.</p></div>
+    <div class="rule rise"><b>Private by default.</b><p>Leaderboards are opt-in, and you always appear under a nickname.</p></div>
+    <div class="rule rise"><b>Calm mode for heavy days.</b><p>One switch hides every meme and leaderboard. Real support lines are one tap away.</p></div>
+  </section>
+
+  <section class="end rise" aria-labelledby="end-h">
+    <h2 id="end-h">Your number is <em class="s">waiting.</em></h2>
+    <p>Free, takes a minute, and no email needed.</p>
+    <div class="btns">
+      <a class="btn" href="app/">Join now</a>
+      <a class="btn ghost" href="app/#login">Log in</a>
     </div>
   </section>
 </main>
@@ -329,217 +305,78 @@ h2{font-weight:900;font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;letter-spac
   <p>iAmUnemployed · 2026 · No real name, no email, no ads. <a href="features.html">Features</a> · <a href="privacy.html">Privacy</a></p>
 </footer>
 
-<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-
 <script>
 (() => {
 'use strict';
-
 const $ = s => document.querySelector(s);
-const $$ = s => Array.from(document.querySelectorAll(s));
-const pad = n => String(Math.max(0, Math.min(9999, n))).padStart(4, '0');
-const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const todayStr = () => ymd(new Date());
-const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
-const diffDays = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000);
-const isYmd = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseYmd(s).getTime());
 const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+document.documentElement.classList.add('js');
 
-const TITLES = [
-  [0, 30, 'On Vacation (Allegedly)', 'It’s not a vacation if you check LinkedIn every hour.'],
-  [31, 90, 'LinkedIn Ambassador', 'Open to work. Also open to snacks.'],
-  [91, 180, 'PhD in Iced Coffee', 'Thesis: the ATS never sleeps.'],
-  [181, 365, 'Couch Sage', 'I have read every rejection template ever written.'],
-  [366, Infinity, 'Living Legend', 'They will tell stories about this queue.']
-];
-const tierOf = d => Math.max(0, TITLES.findIndex(t => d >= t[0] && d <= t[1]));
+/* top bar gets a line once the page scrolls */
+const bar = $('#bar');
+const onScroll = () => bar.classList.toggle('scrolled', scrollY > 8);
+addEventListener('scroll', onScroll, {passive: true}); onScroll();
 
-const KEY = 'iamunemployed-landing-start';
-let cur = {days: 147, start: '', example: true, quick: null};
+/* sections rise in as they arrive */
+const rise = document.querySelectorAll('.rise');
+if ('IntersectionObserver' in window && !reduced) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -8% 0px'});
+  rise.forEach(el => io.observe(el));
+} else rise.forEach(el => el.classList.add('in'));
 
-/* toast */
-let toastTimer = 0;
-function toast(msg) {
-  const el = $('#toast');
-  el.hidden = true; void el.offsetWidth;
-  el.textContent = msg; el.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 3400);
-}
-
-/* the LED number rolls to its new value */
-let shown = 147, rollId = 0;
-function rollTo(n) {
-  const el = $('#tk-num');
-  const id = ++rollId;
-  if (reduced || Math.abs(n - shown) < 2) { shown = n; el.textContent = pad(n); return; }
-  const from = shown, t0 = performance.now(), dur = 650;
-  const step = t => {
-    if (id !== rollId) return;
-    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    el.textContent = pad(Math.round(from + (n - from) * e));
-    if (k < 1) requestAnimationFrame(step); else shown = n;
-  };
-  requestAnimationFrame(step);
-}
-
-function render(animate) {
-  const d = cur.days, t = TITLES[tierOf(d)];
-  if (animate) rollTo(d); else { shown = d; $('#tk-num').textContent = pad(d); }
-  $('#tk-title').textContent = t[2];
-  $('#tk-line').textContent = t[3];
-  $('#stamp').hidden = !cur.example;
-  $$('#ladder li[data-tier]').forEach(li => {
-    li.classList.toggle('current', Number(li.dataset.tier) === tierOf(d));
-    li.querySelector('.tag').textContent = cur.example ? 'Example' : 'You';
-  });
-  $$('.quick .chip').forEach(c => c.setAttribute('aria-pressed', String(!cur.example && Number(c.dataset.days) === cur.quick)));
-}
-function announce() {
-  const t = TITLES[tierOf(cur.days)];
-  $('#tk-live').textContent = `Your number is ${cur.days}. Your title: ${t[2]}.`;
-}
-function remember(v) { try { localStorage.setItem(KEY, v); } catch (e) { /* storage unavailable */ } }
-function setStart(v, quick) {
-  cur = {days: Math.max(0, diffDays(v, todayStr())), start: v, example: false, quick: quick || null};
-  remember(v); render(true); announce();
-}
-
-/* date picker and quick picks */
-const startEl = $('#start');
-startEl.max = todayStr();
-startEl.addEventListener('change', () => {
-  const v = startEl.value;
-  if (!isYmd(v)) return;
-  if (v > todayStr()) { toast('That date is in the future. Pick the day your search started.'); return; }
-  setStart(v, null);
-});
-$$('.quick .chip').forEach(c => c.addEventListener('click', () => {
-  const n = Number(c.dataset.days), v = addDays(todayStr(), -n);
-  startEl.value = v;
-  setStart(v, n);
-}));
-$('#picker').addEventListener('submit', e => e.preventDefault());
-function nudge() { toast('Pick your start date first, so the ticket shows your number.'); startEl.focus(); }
-
-/* caption */
-function caption() {
-  const t = TITLES[tierOf(cur.days)];
-  return `Day ${cur.days} of being unemployed. Current title: ${t[2]}. ${t[3]} #iAmUnemployed #dayXunemployed`;
-}
-$('#copy-cap').addEventListener('click', () => {
-  if (cur.example) { nudge(); return; }
-  const text = caption();
-  const fallback = () => { const ta = $('#cap-fallback'); ta.value = text; ta.hidden = false; ta.focus(); ta.select(); toast('Copy the caption from the box below.'); };
-  try {
-    const p = navigator.clipboard && navigator.clipboard.writeText(text);
-    if (!p) { fallback(); return; }
-    p.then(() => toast('Caption copied. Paste it with your ticket.'), fallback);
-  } catch (e) { fallback(); }
-});
-
-/* the shareable image, drawn on a canvas (1080 x 1350, portrait for TikTok and Instagram) */
-function rr(x, X, Y, W, H, R) {
-  x.beginPath();
-  if (x.roundRect) x.roundRect(X, Y, W, H, R);
-  else { x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
-}
-function wrapText(x, text, cx, y, maxW, lh) {
-  const words = text.split(' '), lines = [];
-  let line = '';
-  for (const w of words) { const test = line ? line + ' ' + w : w; if (x.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test; }
-  if (line) lines.push(line);
-  lines.forEach((l, i) => x.fillText(l, cx, y + i * lh));
-}
-async function drawCard(d) {
-  const t = TITLES[tierOf(d)];
-  try { await Promise.all(['900 72px Commissioner', '800 50px Commissioner', '600 40px Commissioner', '700 200px "JetBrains Mono"', '700 34px "JetBrains Mono"'].map(f => document.fonts.load(f))); } catch (e) { /* fall back to system fonts */ }
-  const W = 1080, H = 1350, c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const x = c.getContext('2d');
-  const NIGHT = '#18212C', YEL = '#F2C230', YINK = '#2A2100', LEDBG = '#1A1412', LED = '#FF5A36', LIGHT = '#EEF1F4';
-  const ls = v => { if ('letterSpacing' in x) x.letterSpacing = v; };
-  x.fillStyle = NIGHT; x.fillRect(0, 0, W, H);
-  const tx = 80, ty = 130, tw = W - 160, th = 920;
-  rr(x, tx, ty, tw, th, 56); x.fillStyle = YEL; x.fill();
-  x.fillStyle = NIGHT;
-  x.beginPath(); x.arc(tx, ty + th / 2, 42, 0, Math.PI * 2); x.fill();
-  x.beginPath(); x.arc(tx + tw, ty + th / 2, 42, 0, Math.PI * 2); x.fill();
-  x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = YINK;
-  x.font = '700 34px "JetBrains Mono", monospace'; ls('6px'); x.fillText('YOUR NUMBER', W / 2, ty + 100); ls('0px');
-  const lw = 700, lh = 260, lx = (W - lw) / 2, ly = ty + 140;
-  rr(x, lx, ly, lw, lh, 28); x.fillStyle = LEDBG; x.fill();
-  x.fillStyle = LED; x.font = '700 200px "JetBrains Mono", monospace'; x.textBaseline = 'middle'; ls('12px');
-  x.fillText(pad(d), W / 2, ly + lh / 2 + 6); ls('0px'); x.textBaseline = 'alphabetic';
-  x.fillStyle = YINK; x.font = '700 34px "JetBrains Mono", monospace'; ls('6px'); x.fillText('DAYS IN THE QUEUE', W / 2, ly + lh + 72); ls('0px');
-  x.font = '800 50px Commissioner, sans-serif';
-  const pw = Math.min(tw - 120, x.measureText(t[2]).width + 72), py = ly + lh + 112;
-  rr(x, (W - pw) / 2, py, pw, 88, 44); x.fillStyle = 'rgba(255,255,255,0.6)'; x.fill();
-  x.fillStyle = YINK; x.fillText(t[2], W / 2, py + 61);
-  x.font = '600 40px Commissioner, sans-serif'; wrapText(x, t[3], W / 2, py + 170, tw - 200, 54);
-  x.fillStyle = LIGHT; x.font = '900 72px Commissioner, sans-serif'; x.fillText('iAmUnemployed', W / 2, H - 150);
-  x.fillStyle = YEL; x.font = '700 34px "JetBrains Mono", monospace'; x.fillText('#iAmUnemployed  #dayXunemployed', W / 2, H - 86);
-  return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej({code: 'unavailable'})), 'image/png'));
-}
-
-/* saving: inside Claude the viewer's save prompt; on phones the share sheet; elsewhere a normal download */
-const saveBtn = $('#save-img');
-const inClaude = !!(window.claude && typeof window.claude.use === 'function');
-const shareFiles = !inClaude && coarse && typeof navigator.canShare === 'function';
-let downloads = null;
-function showSave() {
-  saveBtn.hidden = false;
-  if (shareFiles) saveBtn.textContent = 'Share image';
-  $('#share-note').textContent = 'Save your ticket as an image, or screenshot it, and post it with #iAmUnemployed.';
-}
-if (inClaude) {
-  window.claude.use('downloads').then(ns => { downloads = ns; if (ns) showSave(); }, () => {});
-} else {
-  showSave();
-}
-function plainDownload(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
-saveBtn.addEventListener('click', async () => {
-  if (cur.example) { nudge(); return; }
-  saveBtn.disabled = true;
-  const name = `iamunemployed-day-${cur.days}.png`;
-  try {
-    const blob = await drawCard(cur.days);
-    if (downloads) {
-      await downloads.save({filename: name, data: blob});
-      toast('Saved. Post it with #iAmUnemployed.');
-    } else if (!inClaude) {
-      const file = typeof File === 'function' ? new File([blob], name, {type: 'image/png'}) : null;
-      if (shareFiles && file && navigator.canShare({files: [file]})) {
-        try { await navigator.share({files: [file], text: caption()}); }
-        catch (err) { if (!err || err.name !== 'AbortError') plainDownload(blob, name); }
-      } else {
-        plainDownload(blob, name);
-      }
+/* the statement sharpens word by word as it scrolls up the screen */
+const st = $('#statement');
+if (!reduced) {
+  const words = [];
+  const wrapWords = node => {
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        child.textContent.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.append(part); return; }
+          const w = document.createElement('span'); w.className = 'w dim'; w.textContent = part; words.push(w); frag.append(w);
+        });
+        child.replaceWith(frag);
+      } else wrapWords(child);
     }
-  } catch (e) {
-    const code = e && e.code;
-    if (code === 'declined') { /* the viewer said no */ }
-    else if (code === 'rate_limited') toast('One moment, then try again.');
-    else { toast('Saving isn’t available here. Screenshot your ticket instead.'); saveBtn.hidden = true; }
-  } finally {
-    saveBtn.disabled = false;
-  }
-});
+  };
+  wrapWords(st);
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const r = st.getBoundingClientRect(), vh = innerHeight;
+    const p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (vh * 0.55 + r.height * 0.4)));
+    const lit = Math.round(p * words.length);
+    words.forEach((w, i) => w.classList.toggle('dim', i >= lit));
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, {passive: true});
+  addEventListener('resize', update);
+  update();
+}
 
-/* start: a returning visitor sees their own ticket */
-try {
-  const v = localStorage.getItem(KEY);
-  if (v && isYmd(v) && v <= todayStr()) { startEl.value = v; cur = {days: diffDays(v, todayStr()), start: v, example: false, quick: null}; }
-} catch (e) { /* storage unavailable */ }
-render(false);
+/* live feature count and the latest three, from the same file as the Features page */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const isYmd = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const shortDate = s => { const [, m, d] = s.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; };
+fetch('features.json', {cache: 'no-cache'})
+  .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+  .then(data => {
+    const list = (Array.isArray(data.features) ? data.features : []).filter(f => f && f.name && f.text);
+    if (list.length) $('#n-features').textContent = String(list.length);
+    const latest = list.filter(f => isYmd(f.date)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+    if (!latest.length) return;
+    const ul = $('#latest-cards');
+    for (const f of latest) {
+      const li = document.createElement('li'); li.className = 'card';
+      const t = document.createElement('time'); t.dateTime = f.date; t.textContent = shortDate(f.date);
+      const b = document.createElement('b'); b.textContent = f.name;
+      const p = document.createElement('p'); p.textContent = f.text;
+      li.append(t, b, p); ul.append(li);
+    }
+    $('#latest').hidden = false;
+  })
+  .catch(() => { /* the page works without it */ });
 })();
 </script>
 </body>
