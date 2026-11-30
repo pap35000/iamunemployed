@@ -676,7 +676,7 @@ function boardsHTML() {
   return `${seg}<h2>${titles[UI.board]}</h2>${banner}${body}`;
 }
 
-const reactHTML = (p, r) => `<button class="react" data-action="react" data-post="${p.id}" data-r="${r}" data-k="react-${p.id}-${r}" aria-pressed="${!!p.my[r]}">${REACT_LABEL[r]}<span>${fmt(p.r[r] || 0)}</span></button>`;
+const reactHTML = (p, r, i) => `<button class="react" data-action="react" data-post="${p.id}" data-r="${r}" data-k="react-${p.id}-${r}" aria-pressed="${!!p.my[r]}"${i === 0 ? ' aria-keyshortcuts="R"' : ''}>${REACT_LABEL[r]}<span>${fmt(p.r[r] || 0)}</span></button>`;
 function toolHTML(p, action, label, armedLabel) {
   const key = `${action}-${p.id}`;
   const armed = UI.armed === key;
@@ -696,7 +696,7 @@ function postHTML(p) {
     <header><span class="av ${p.anon ? 'x' : avClass(nick)}" aria-hidden="true">${p.anon ? '?' : esc(initials(nick))}</span>
       <div class="meta"><div class="name">${esc(nick)}${p.mine ? ' <span class="you">(you)</span>' : ''} ${pill} ${tag}</div><div class="sub">${sub}</div></div></header>
     <p>${esc(p.text)}</p>
-    <div class="reacts">${(REACTS[p.kind] || REACTS.post).map(r => reactHTML(p, r)).join('')}<span class="tools">${tools}</span></div>
+    <div class="reacts">${(REACTS[p.kind] || REACTS.post).map((r, i) => reactHTML(p, r, i)).join('')}<span class="tools">${tools}</span></div>
   </article>`;
 }
 // 'Mine' is not a category: it asks the API for the member's own posts, anonymous ones too.
@@ -802,7 +802,7 @@ function meHTML() {
   <div class="settings">
     <label class="set" for="set-public"><span><b>Show me on public leaderboards</b><small>Always under your nickname. When off, only you see your row.</small></span><input type="checkbox" class="switch" role="switch" id="set-public" data-k="set-public"${S.publicBoard ? ' checked' : ''}></label>
     <label class="set" for="set-calm"><span><b>Not in the mood for jokes today</b><small>Hides memes, titles, leaderboards and games.</small></span><input type="checkbox" class="switch" role="switch" id="set-calm" data-k="set-calm"${S.calm ? ' checked' : ''}></label>
-    <button class="set kb-only" type="button" data-action="open-keys" data-k="open-keys" aria-keyshortcuts="?"><span><b>Keyboard shortcuts</b><small>Switch tabs with 1 to 5, start a post with N, move through the Feed with J and K, log a move with M and undo it with U. Press ? any time.</small></span></button>
+    <button class="set kb-only" type="button" data-action="open-keys" data-k="open-keys" aria-keyshortcuts="?"><span><b>Keyboard shortcuts</b><small>Switch tabs with 1 to 5, start a post with N, move through the Feed with J and K, react with R, log a move with M and undo it with U. Press ? any time.</small></span></button>
     <div class="set"><span><b><label for="set-country">Country</label></b><small>Sets your helplines and resources.</small></span><select id="set-country" data-k="set-country">${countryOpts}</select></div>
   </div>
   <h3>Need to talk to someone?</h3>
@@ -1483,7 +1483,7 @@ document.addEventListener('keydown', e => {
   if (open.length) closeOv(open[open.length - 1]);
 });
 // Desktop shortcuts: 1-5 switch tabs, N starts a post, J/K step through Feed posts, M jumps to logging a move,
-// U undoes the move just logged while its toast shows, ? lists them. Off while typing or when a sheet is open.
+// R toggles the focused post's first reaction (Same, Congrats or Useful), U undoes the move just logged while its toast shows, ? lists them. Off while typing or when a sheet is open.
 const KEY_TABS = ['home', 'boards', 'feed', 'fun', 'me'];
 function stepPost(dir) {
   const posts = $$('#view-feed .post');
@@ -1499,6 +1499,16 @@ function stepPost(dir) {
   }
   posts[next].focus({preventScroll: true});
   posts[next].scrollIntoView({block: 'nearest'});
+}
+function reactFocused() {
+  const a = document.activeElement;
+  const post = a instanceof Element ? a.closest('#view-feed .post') : null;
+  if (!post) return toast('Press J to pick a post first, then R to react.');
+  const btn = $('.react', post);
+  if (!btn) return;
+  A.react(btn);
+  const on = btn.getAttribute('aria-pressed') === 'true';
+  toast(`${REACT_LABEL[btn.dataset.r]} ${on ? 'added' : 'taken back'}.`);
 }
 function jumpToMoves() {
   if (S.escaped) return toast('You escaped! Moves are for members still in the queue.');
@@ -1525,6 +1535,9 @@ document.addEventListener('keydown', e => {
   } else if ((e.key === 'j' || e.key === 'J' || e.key === 'k' || e.key === 'K') && UI.tab === 'feed') {
     e.preventDefault();
     stepPost(e.key.toLowerCase() === 'j' ? 1 : -1);
+  } else if ((e.key === 'r' || e.key === 'R') && UI.tab === 'feed') {
+    e.preventDefault();
+    reactFocused();
   } else if ((e.key === 'u' || e.key === 'U') && toastUndo && !$('#toast').hidden) {
     e.preventDefault();
     A['toast-undo']();

@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-11-30: React shortcut. Members on desktop can press R on the Feed post they are on (picked with J and K) to add or take back its main reaction, Same, Congrats or Useful, with a short spoken confirmation.
 - 2026-11-29: Undo in the move toast. Members who log a move see an Undo button in its message for about seven seconds (or press U on desktop) to take that move straight back, without opening Undo a move.
 - 2026-11-28: Guided empty Feed categories. Members who open a Feed category with no posts yet see what fits there and a Post in button that opens the composer already set to that category with a starter line, and posting from a category keeps them in it to see their post.
 - 2026-11-27: Clocked In badge. Members can earn a new Clocked In badge for a 30-day streak of check-ins or moves, follow its progress on the Me tab, and see how many days in a row are left in the Streaks card.
@@ -31,7 +32,7 @@ One new member-visible feature ships at a time. Newest first.
 - Show the longest gap between interviews on the Me tab stats.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - Highlight which of my posts got the new reactions in the Mine filter.
-- Shortcut R to react Same on the focused Feed post.
+- Shortcut H to send a Hug to the focused Feed post.
 - Undo for a mood check-in logged by mistake.
 - Store each week's goal so the recap can show the goal that was set that week.
 - Remember the last category a member posted in and suggest it next time.
