@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-01", "area": "boards", "name": "Your spot on the Grind", "text": "See your place on Grind of the Week, how far you moved since you last looked, and how many moves pass the next spot."},
     {"date": "2026-11-30", "area": "keys", "name": "React shortcut", "text": "Press R on the Feed post you’re on to add or take back its main reaction: Same, Congrats or Useful."},
     {"date": "2026-11-29", "area": "queue", "name": "Undo in the move toast", "text": "Logged a move by mistake? Tap Undo in the message that pops up, or press U, to take it straight back."},
     {"date": "2026-11-28", "area": "feed", "name": "Guided empty categories", "text": "An empty Feed category shows what fits there and opens the composer already set to it, with a starter line."},

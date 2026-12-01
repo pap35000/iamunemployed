@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-01: Your spot on Grind of the Week. Members see a card above the Grind board with their rank and moves, how many places they moved since they last looked, and how many moves it takes to pass the next spot and take #1, or a nudge to log their first move of the week.
 - 2026-11-30: React shortcut. Members on desktop can press R on the Feed post they are on (picked with J and K) to add or take back its main reaction, Same, Congrats or Useful, with a short spoken confirmation.
 - 2026-11-29: Undo in the move toast. Members who log a move see an Undo button in its message for about seven seconds (or press U on desktop) to take that move straight back, without opening Undo a move.
 - 2026-11-28: Guided empty Feed categories. Members who open a Feed category with no posts yet see what fits there and a Post in button that opens the composer already set to that category with a starter line, and posting from a category keeps them in it to see their post.
@@ -30,6 +31,7 @@ One new member-visible feature ships at a time. Newest first.
 - Share card for reaching the weekly goal (hidden in calm mode).
 - Tap a row in This week vs last week to see that move's day-by-day breakdown.
 - Show the longest gap between interviews on the Me tab stats.
+- Days left in your current Legends title and the next title's name, on the Legends board.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - Highlight which of my posts got the new reactions in the Mine filter.
 - Shortcut H to send a Hug to the focused Feed post.

@@ -135,7 +135,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null};
 let DATA = {boards: {}, feed: null, unicorn: null, feedSeq: 0};
 let meAt = 0;
 
@@ -150,7 +150,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -637,6 +637,38 @@ function escapedHomeHTML() {
   </div>`;
 }
 
+/* the member's spot on Grind of the Week: places moved since they last looked (this week,
+   remembered only in this browser) and how many moves it takes to pass the next spot */
+const CLIMB_KEY = 'iamunemployed-grind-seen:';
+const climbKey = () => CLIMB_KEY + S.nick.toLowerCase();
+function forgetClimb() { try { localStorage.removeItem(climbKey()); } catch (e) { /* storage unavailable */ } }
+function climbDelta(me) {
+  const week = addDays(lastMonday(), 7);
+  if (!UI.climb || UI.climb.week !== week) {
+    let before = null;
+    try { before = JSON.parse(localStorage.getItem(climbKey()) || 'null'); } catch (e) { before = null; }
+    UI.climb = {week, rank: before && before.week === week && Number.isInteger(before.rank) && before.moves > 0 ? before.rank : null};
+  }
+  try { localStorage.setItem(climbKey(), JSON.stringify({week, rank: me.rank, moves: me.moves})); } catch (e) { /* storage unavailable */ }
+  return UI.climb.rank === null ? 0 : UI.climb.rank - me.rank;
+}
+function climbHTML(rows, me) {
+  if (!me) return '';
+  if (!me.moves) return `<div class="block climb"><p class="hint"><b>You’re not on this week’s board yet.</b> One move puts you on it, and a rejection counts too.</p><button class="btn small" data-action="climb-move" data-k="climb-move">Log a move</button></div>`;
+  const delta = climbDelta(me);
+  const moved = delta > 0 ? `Up ${delta} ${delta === 1 ? 'place' : 'places'} since you last looked.`
+    : delta < 0 ? `Down ${-delta} ${delta === -1 ? 'place' : 'places'} since you last looked. The week isn’t over.` : '';
+  const above = me.rank > 1 ? rows[me.rank - 2] : null;
+  const need = above ? above.moves - me.moves + 1 : 0;
+  let next = '';
+  if (me.rank === 1) next = 'You’re #1 this week. Recruiters still haven’t called, but the board noticed.';
+  else if (above) next = `${need} more ${need === 1 ? 'move' : 'moves'} to pass #${above.rank}${me.rank > 2 ? `, ${rows[0].moves - me.moves + 1} to take #1` : ''}.`;
+  return `<div class="block climb" role="group" aria-labelledby="climb-h">
+    <div class="climb-top"><span class="led" aria-hidden="true">#${me.rank}</span><p class="hint"><b id="climb-h">Your spot: #${me.rank} with ${me.moves} ${me.moves === 1 ? 'move' : 'moves'}.</b>${moved ? ` <span class="${delta > 0 ? 'climb-up' : ''}">${moved}</span>` : ''}</p></div>
+    ${next ? `<p class="hint">${next}</p>` : ''}
+  </div>`;
+}
+
 function rowHTML(rk, nick, pill, right, me, onlyYou, extra) {
   return `<li class="${me ? 'me' : ''} ${extra || ''}"><span class="rk">${rk}</span><span class="who"><b>${esc(nick)}${me ? ' <em>(you)</em>' : ''}</b>${pill}${onlyYou ? '<small>Only visible to you</small>' : ''}</span>${right}</li>`;
 }
@@ -660,11 +692,8 @@ function boardsHTML() {
     const right = (moves, streak) => `<span class="right"><span class="led">${pad(moves, 3)}</span><small>${streak}-day streak</small></span>`;
     let list = rows.map(r => rowHTML(String(r.rank), r.nick, '', right(r.moves, r.streak), r.me, false)).join('');
     if (me && !rows.some(r => r.me)) list += rowHTML(String(me.rank), S.nick, '', right(me.moves, me.streak), true, !S.publicBoard, 'gap');
-    let lead = '';
-    if (me && me.rank === 1 && me.moves > 0) lead = 'You’re #1 this week. ';
-    else if (me && rows.length && !rows[0].me) { const need = rows[0].moves - me.moves + 1; lead = `${need} more ${need === 1 ? 'move' : 'moves'} to take #1. `; }
-    body = (list ? `<ol class="board">${list}</ol>` : emptyBox('No moves logged this week yet. Log one on Queue and take #1.'))
-      + `<p class="note">${lead}Every move counts, rejections included. Resets Monday, local time.</p>`;
+    body = climbHTML(rows, me) + (list ? `<ol class="board">${list}</ol>` : emptyBox('No moves logged this week yet. Log one on Queue and take #1.'))
+      + '<p class="note">Every move counts, rejections included. Resets Monday, local time.</p>';
   } else {
     const {rows, me} = box.data;
     const pill = d => `<span class="pill">${titleFor(d)}</span>`;
@@ -1213,6 +1242,7 @@ function onDelete(form) {
   return submitting(form, () => queued(async () => {
     await api('/me', 'DELETE', {nick: typed});
     forgetSupportSeen();
+    forgetClimb();
     closeAll();
     forget();
     showPane('ob-1');
@@ -1314,6 +1344,7 @@ const A = {
   },
   board(el) { UI.board = el.dataset.board; render(); },
   'board-retry'() { loadBoard(UI.board, true); render(); },
+  'climb-move'() { jumpToMoves(); },
   'join-board'() { return saveSettings({publicBoard: true}, () => `You’re on the boards as ${S.nick}.`); },
   cat(el) { UI.cat = el.dataset.cat; render(); },
   'my-posts'() { UI.cat = MINE; go('feed'); },
