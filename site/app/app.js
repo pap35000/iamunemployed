@@ -228,6 +228,24 @@ function guessCountry() {
   return 'XX';
 }
 const winningLines = () => LINES.filter(l => l.every(i => S.bingo.marks.includes(i)));
+// How close the card is to a (new) line: the fewest squares still missing in a line that isn't full yet,
+// and the unmarked squares that would complete a line on their own.
+function bingoReach() {
+  const m = S.bingo.marks.includes(FREE_AT) ? S.bingo.marks : [...S.bingo.marks, FREE_AT];
+  const open = LINES.map(l => l.filter(i => !m.includes(i))).filter(miss => miss.length);
+  const closest = open.length ? Math.min(...open.map(miss => miss.length)) : 0;
+  const finishers = new Set(open.filter(miss => miss.length === 1).map(miss => miss[0]));
+  return {marked: m.length, closest, finishers};
+}
+function bingoReachHTML(reach, won) {
+  const {marked, closest, finishers} = reach;
+  const squares = n => `${n} ${n === 1 ? 'square' : 'squares'}`;
+  let msg;
+  if (!closest) msg = 'Every line is full. The hiring process has nothing left to surprise you with.';
+  else if (finishers.size) msg = `${squares(finishers.size)} would ${won ? 'add another line' : 'win it'}. ${finishers.size === 1 ? 'It’s' : 'They’re'} outlined below.`;
+  else msg = `Closest line: ${squares(closest)} to go${won ? ' for another BINGO' : ''}.`;
+  return `<div class="bingo-reach"><span class="tag">${marked} of 16 marked</span><p class="hint">${esc(msg)}</p></div>`;
+}
 const memeCard = (top, big, left, right) => `<div class="meme-card"><span class="top">${esc(top)}</span><span class="big">${esc(big)}</span><span class="foot"><span>${esc(left)}</span><span>${esc(right)}</span></span></div>`;
 function cheersText() {
   if (S.cheers > 0) return `${fmt(S.cheers)} ${S.cheers === 1 ? 'person has' : 'people have'} congratulated you`;
@@ -781,10 +799,12 @@ function funHTML() {
   }
   const win = winningLines();
   const winCells = new Set(win.flat());
+  const reach = bingoReach();
   const cells = S.bingo.order.map((pi, idx) => {
     const free = pi === FREE;
     const on = free || S.bingo.marks.includes(idx);
-    return `<button class="cell ${free ? 'free' : ''} ${winCells.has(idx) ? 'win' : ''}" data-action="cell" data-cell="${idx}" data-k="cell-${idx}" aria-pressed="${on}" ${free ? 'disabled' : ''}>${free ? 'STILL HERE' : esc(PHRASES[pi])}</button>`;
+    const near = !on && reach.finishers.has(idx);
+    return `<button class="cell ${free ? 'free' : ''} ${winCells.has(idx) ? 'win' : ''} ${near ? 'near' : ''}" data-action="cell" data-cell="${idx}" data-k="cell-${idx}" aria-pressed="${on}" ${free ? 'disabled' : ''}>${free ? 'STILL HERE' : esc(PHRASES[pi])}${near ? '<span class="sr"> (completes a line)</span>' : ''}</button>`;
   }).join('');
   return `
   <h2>Unicorn of the Week</h2>
@@ -792,6 +812,7 @@ function funHTML() {
   ${ads}
   <h2>Rejection Bingo · ${month}</h2>
   <p class="hint">Tap everything that happened to you this month. Get a full line to win.</p>
+  ${bingoReachHTML(reach, win.length > 0)}
   <div class="bingo">${cells}</div>
   ${win.length ? `<div class="block win-banner"><strong>BINGO!</strong><p class="hint">A full line of corporate nonsense. Share it with the queue.</p><button class="btn" data-action="copy-bingo" data-k="copy-bingo">Copy caption</button></div>` : ''}
   <button class="btn ghost" data-action="bingo-new" data-k="bingo-new">New card</button>`;
@@ -1421,13 +1442,14 @@ const A = {
   'unicorn-retry'() { loadUnicorn(true); render(); },
   cell(el) {
     const i = Number(el.dataset.cell), m = S.bingo.marks;
-    const before = winningLines().length;
+    const before = winningLines().length, closeBefore = bingoReach().closest;
     const at = m.indexOf(i);
     if (at >= 0) m.splice(at, 1); else m.push(i);
-    const after = winningLines().length;
+    const after = winningLines().length, closeAfter = bingoReach().closest;
     const firstWin = after > 0 && !S.bingo.won;
     if (after > 0) S.bingo.won = true;
     if (after > before) toast('BINGO! A full line of corporate nonsense.' + (firstWin ? unlockedMsg(['Bingo!']) : ''));
+    else if (at < 0 && closeAfter === 1 && closeBefore > 1) toast('One square from BINGO. The process never lets you down.');
     render();
     saveBingo();
   },
