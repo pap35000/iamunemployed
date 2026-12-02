@@ -134,6 +134,17 @@ const MIGRATIONS = [
     'ALTER TABLE users ADD COLUMN best_streak INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE users ADD COLUMN best_streak_day TEXT',
     'UPDATE users SET best_streak = streak, best_streak_day = last_checkin WHERE streak > 0 AND last_checkin IS NOT NULL'
+  ],
+
+  // Step 4: the Daily Decoder game, one answer per member per day (day = the member's local date).
+  [
+    `CREATE TABLE IF NOT EXISTS decoder (
+      day TEXT NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      pick INTEGER NOT NULL,
+      PRIMARY KEY (day, user_id)
+    )`,
+    'CREATE INDEX IF NOT EXISTS decoder_user ON decoder (user_id, day)'
   ]
 ];
 

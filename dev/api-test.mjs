@@ -92,7 +92,7 @@ await test('without a database: a clear 503', async () => {
 await test('the first request creates the tables', async () => {
   const r = await new Member().get('/health');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data, { ok: true, schema: 3 });
+  assert.deepEqual(r.data, { ok: true, schema: 4 });
   const tables = db.query("SELECT name AS n FROM sqlite_master WHERE type = 'table'").map(t => t.n);
   for (const t of ['meta', 'users', 'sessions', 'checkins', 'moves', 'escapes', 'posts', 'reactions', 'reports', 'votes', 'rate_limits']) {
     assert.ok(tables.includes(t), t);
@@ -361,7 +361,7 @@ await test('the best-streak step fills in existing members from their last strea
   db.query('ALTER TABLE users DROP COLUMN best_streak');
   db.query("UPDATE meta SET value = '2' WHERE key = 'schema'");
   forgetSchema();
-  assert.deepEqual((await new Member().get('/health')).data, { ok: true, schema: 3 });
+  assert.deepEqual((await new Member().get('/health')).data, { ok: true, schema: 4 });
   const row = db.query('SELECT streak, last_checkin, best_streak, best_streak_day FROM users WHERE id = ?1', id)[0];
   assert.equal(row.best_streak, row.streak);
   assert.equal(row.best_streak_day, row.last_checkin);
@@ -564,6 +564,54 @@ await test('Unicorn of the Week: one vote per member per week', async () => {
   assert.equal((await bob.post('/unicorn', { ad: 3 })).status, 400);
 });
 
+await test('Daily Decoder: one answer per member per day', async () => {
+  let r = await bob.get('/decoder');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.day, TODAY);
+  assert.ok(Number.isInteger(r.data.phrase) && r.data.phrase >= 0 && r.data.phrase < 40);
+  assert.deepEqual(r.data.counts, [0, 0, 0]);
+  assert.equal(r.data.mine, null);
+  assert.equal(r.data.streak, 0);
+  r = await bob.post('/decoder', { pick: 1 });
+  assert.deepEqual(r.data.counts, [0, 1, 0]);
+  assert.equal(r.data.mine, 1);
+  assert.equal(r.data.streak, 1);
+  assert.equal(r.data.best, 1);
+  r = await bob.post('/decoder', { pick: 2 });
+  assert.equal(r.data.mine, 1, 'the first answer stays');
+  r = await carol.post('/decoder', { pick: 2 });
+  assert.deepEqual(r.data.counts, [0, 1, 1]);
+  for (const pick of [3, -1, '1', 1.5, null]) assert.equal((await carol.post('/decoder', { pick })).status, 400, String(pick));
+  assert.equal((await carol.post('/decoder', {})).status, 400);
+  assert.equal((await new Member().get('/decoder')).status, 401);
+});
+
+await test('Daily Decoder streak counts days played', async () => {
+  const dan = new Member();
+  dan.now = START - 3 * DAY;
+  await join(dan, 'Decoder_Dan');
+  for (const back of [3, 2]) {
+    dan.now = START - back * DAY;
+    assert.equal((await dan.post('/decoder', { pick: back % 3 })).status, 200);
+  }
+  dan.now = START - DAY;
+  const yesterday = await dan.get('/decoder');
+  assert.equal(yesterday.data.streak, 2, 'played yesterday and the day before');
+  assert.equal(yesterday.data.mine, null);
+  await dan.post('/decoder', { pick: 0 });
+  dan.now = START;
+  let r = await dan.get('/decoder');
+  assert.equal(r.data.streak, 3, 'still alive until today ends');
+  assert.notEqual(r.data.phrase, yesterday.data.phrase, 'a new phrase each day');
+  dan.now = START + 2 * DAY;
+  r = await dan.get('/decoder');
+  assert.equal(r.data.streak, 0, 'a missed day ends the streak');
+  assert.equal(r.data.best, 3);
+  r = await dan.post('/decoder', { pick: 2 });
+  assert.equal(r.data.streak, 1);
+  assert.equal(r.data.best, 3, 'the best run is kept');
+});
+
 await test('settings are saved and checked', async () => {
   const r = await bob.patch('/me', { publicBoard: true, calm: true, country: 'IE' });
   assert.equal(r.data.me.publicBoard, true);
@@ -583,6 +631,7 @@ await test('the export has the member’s data and no secrets', async () => {
   assert.equal(r.data.posts.length, 1);
   assert.equal(r.data.posts[0].anonymous, true);
   assert.deepEqual(r.data.unicornVotes, [{ week: r.data.unicornVotes[0].week, ad: 1 }]);
+  assert.deepEqual(r.data.decoderAnswers, [{ day: TODAY, pick: 1 }]);
   const raw = JSON.stringify(r.data);
   for (const secret of ['pass_hash', 'pass_salt', 'recovery_hash', bob.key]) assert.ok(!raw.includes(secret), secret);
 });
@@ -653,7 +702,7 @@ await test('deleting an account removes all of its data', async () => {
   const r = await bob.del('/me', { nick: 'bob_2' });
   assert.equal(r.status, 200);
   assert.equal(bob.cookie, '');
-  for (const t of ['sessions', 'checkins', 'moves', 'escapes', 'posts', 'reactions', 'reports', 'votes']) {
+  for (const t of ['sessions', 'checkins', 'moves', 'escapes', 'posts', 'reactions', 'reports', 'votes', 'decoder']) {
     assert.equal(count(`SELECT COUNT(*) AS n FROM ${t} WHERE user_id = ?1`, id), 0, t);
   }
   assert.equal(count('SELECT COUNT(*) AS n FROM users WHERE id = ?1', id), 0);

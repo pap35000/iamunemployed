@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-02: Daily Decoder. Members can play a one-tap game on the Fun tab each day, picking what a job-ad phrase really means, see how other members answered, and build a Decoder streak for every day they play, right or wrong.
 - 2026-12-02: Bingo line tracker. Members see how many Rejection Bingo squares they have marked and how close their nearest line is, with the squares that would complete a line outlined and a nudge when they are one square away.
 - 2026-12-01: Your spot on Grind of the Week. Members see a card above the Grind board with their rank and moves, how many places they moved since they last looked, and how many moves it takes to pass the next spot and take #1, or a nudge to log their first move of the week.
 - 2026-11-30: React shortcut. Members on desktop can press R on the Feed post they are on (picked with J and K) to add or take back its main reaction, Same, Congrats or Useful, with a short spoken confirmation.
@@ -30,11 +31,11 @@ One new member-visible feature ships at a time. Newest first.
 
 - Goal streak: weeks in a row with the application goal met, plus a badge.
 - Share card for reaching the weekly goal (hidden in calm mode).
-- Tap a row in This week vs last week to see that move's day-by-day breakdown.
-- Show the longest gap between interviews on the Me tab stats.
 - Days left in your current Legends title and the next title's name, on the Legends board.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - Highlight which of my posts got the new reactions in the Mine filter.
 - Undo for a mood check-in logged by mistake.
 - Remember the last category a member posted in and suggest it next time.
 - Count Rejection Bingo lines won across months on the Me tab.
+- A Decoder badge for a 7-day Decoder streak.
+- A share card for today's Decoder phrase and its real meaning (hidden in calm mode).

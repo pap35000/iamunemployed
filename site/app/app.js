@@ -73,6 +73,51 @@ const ADS = [
   {co: 'Placeholder & Co', when: 'posted 4 days ago', text: 'Social media manager. Reachable 24/7 because “we’re a family here”. Pay: exposure, plus free coffee on Fridays.'}
 ];
 
+// The Daily Decoder: one job-ad phrase a day (the server picks which, by date). `real` is the index of
+// the honest meaning in `options`. Keep the length in step with DECODER_PHRASES in server/util.js.
+const DECODER = [
+  {ad: 'Competitive salary', options: ['Above the market rate', 'We’d rather not say', 'Paid in company stock'], real: 1, line: 'If the number were good, it would be in the ad.'},
+  {ad: 'We’re like a family here', options: ['Boundaries are optional', 'Sunday lunch is provided', 'Everyone is related to the CEO'], real: 0, line: 'Like a family: nobody can leave the group chat.'},
+  {ad: 'Fast-paced environment', options: ['Standing desks for everyone', 'Two people doing five jobs', 'The office has a running track'], real: 1, line: 'The pace is fast because the team is small.'},
+  {ad: 'Self-starter', options: ['You’ll get a free alarm clock', 'Morning people only', 'There is no onboarding'], real: 2, line: 'Your laptop and your manager arrive in week three.'},
+  {ad: 'Wears many hats', options: ['Generous clothing allowance', 'Hat-friendly dress code', 'One salary, several job titles'], real: 2, line: 'Hats included. Pay for the hats not included.'},
+  {ad: 'Work hard, play hard', options: ['Mandatory company sports team', 'Ping-pong table, no time to use it', 'Four-day week'], real: 1, line: 'The ping-pong table is in mint condition.'},
+  {ad: 'Entry level, 3–5 years of experience', options: ['A typo in the ad', 'Interns welcome', 'Entry level, but not for you'], real: 2, line: 'The entry is on the fourth floor. There are no stairs.'},
+  {ad: 'Thrives under pressure', options: ['Scuba diving team-building', 'Pressure-cooker lunches', 'Deadlines were yesterday'], real: 2, line: 'The deadline was moved up, again, while you read this.'},
+  {ad: 'Flexible hours', options: ['Your hours flex upwards', 'Start whenever you like', 'Working from a yoga studio'], real: 0, line: 'Flexible in one direction: more.'},
+  {ad: 'Unlimited holiday', options: ['A year off, paid', 'Holiday is mandatory', 'Unlimited, in theory'], real: 2, line: 'Unlimited holiday, limited courage to ask for it.'},
+  {ad: 'Rockstar developer wanted', options: ['Will work nights, paid in snacks', 'Must play guitar', 'Comes with a tour bus'], real: 0, line: 'The groupies are mostly bug reports.'},
+  {ad: 'Must be a team player', options: ['Takes the blame quietly', 'Five-a-side on Fridays', 'Shares their lunch'], real: 0, line: 'There is no I in team. There is a “me” in “blame”.'},
+  {ad: 'Dynamic start-up', options: ['Office on a moving train', 'Lots of exciting gadgets', 'Funding runs out in March'], real: 2, line: 'Very dynamic. The org chart changes weekly.'},
+  {ad: 'Attention to detail is a must', options: ['The ad has three typos', 'Eye test required', 'You will count paperclips'], real: 0, line: 'Please send your CV to the adress below.'},
+  {ad: 'Passion for our mission', options: ['A mission statement quiz', 'Lower pay, more feelings', 'Company tattoo encouraged'], real: 1, line: 'Passion is great. Rent is due monthly.'},
+  {ad: 'Ambitious targets', options: ['A bonus you’ll never see', 'Archery is a big part of it', 'A free gym membership'], real: 0, line: 'The targets were set by someone who has since left.'},
+  {ad: 'Some travel required', options: ['Two airports a week', 'A yearly offsite in Bali', 'Travel to the office kitchen'], real: 0, line: '“Some” is doing a lot of work in that sentence.'},
+  {ad: 'Immediate start', options: ['We’re just very excited', 'Start date is negotiable', 'The last person left last week'], real: 2, line: 'Your handover is a sticky note that says “good luck”.'},
+  {ad: 'Comfortable with ambiguity', options: ['Abstract art in the office', 'Riddles in the interview', 'Nobody knows what the job is'], real: 2, line: 'Your job description will be written by you, later.'},
+  {ad: 'Exposure to senior leadership', options: ['A mentor programme', 'A seat at the board table', 'They will email you at 11pm'], real: 2, line: 'Senior leadership is very exposed. Mostly to your inbox.'},
+  {ad: 'Join a growing team', options: ['Office plants are thriving', 'A new office is opening', 'Everyone else just quit'], real: 2, line: 'Growing, after shrinking a lot first.'},
+  {ad: 'Excellent communication skills', options: ['Writes the emails others avoid', 'Speaks six languages', 'Good at karaoke'], real: 0, line: 'You will be cc’d on everything. Forever.'},
+  {ad: 'Results-driven culture', options: ['Weekly team awards', 'Nobody asks how you are', 'A company car'], real: 1, line: 'The results are in. They want more results.'},
+  {ad: 'Hybrid working', options: ['Home on days nobody notices', 'In the office when the boss is', 'Half robot, half human'], real: 1, line: 'Hybrid: commute three days to join video calls.'},
+  {ad: 'Office snacks provided', options: ['The salary is the snack', 'A full-time chef', 'Fruit on Mondays only'], real: 0, line: 'One banana per quarter, shared.'},
+  {ad: 'Ideal candidate is a ninja', options: ['Martial arts required', 'Black clothing only', 'Will do the work nobody sees'], real: 2, line: 'Silent, invisible, and not on the payroll yet.'},
+  {ad: 'Must be able to multitask', options: ['Three jobs, one chair', 'Good at juggling, literally', 'Two monitors provided'], real: 0, line: 'Answering emails during the meeting about emails.'},
+  {ad: 'Opportunity for growth', options: ['A clear path to promotion', 'Indoor plants to care for', 'The job will grow. The pay won’t.'], real: 2, line: 'Your responsibilities will grow at a healthy rate.'},
+  {ad: 'Familiar with a wide range of tools', options: ['Fixes the printer', 'Owns a toolbox', 'Can use 40 apps at once'], real: 0, line: 'You will be the office printer whisperer.'},
+  {ad: 'Unpaid trial day', options: ['A free day of your work', 'A fun day out', 'A day to meet the team'], real: 0, line: 'A whole day to show them what they’re not paying for.'},
+  {ad: 'Small “test project” required', options: ['A short quiz', 'A coding game', 'Their next product, for free'], real: 2, line: 'Fun fact: your test project launches next quarter.'},
+  {ad: 'We move fast and break things', options: ['A demolition company', 'Bring your own helmet', 'Things are broken'], real: 2, line: 'They broke the hiring process first.'},
+  {ad: 'Salary depends on experience', options: ['Pay grows each year', 'Paid by the hour', 'Salary depends on you not asking'], real: 2, line: 'Your experience will be valued at slightly less.'},
+  {ad: 'Must be available on weekends', options: ['Occasionally, just in case', 'A free weekend trip', 'Weekends are now weekdays'], real: 2, line: 'Saturday is just Friday with fewer emails.'},
+  {ad: 'Collaborative workspace', options: ['A shared hobby room', 'Free team lunches', 'Open plan, no quiet anywhere'], real: 2, line: 'Collaborate on finding a free meeting room.'},
+  {ad: 'Customer-obsessed', options: ['Lots of happy customers', 'Free product samples', 'Customers have your number'], real: 2, line: 'The customer is always right, and always calling.'},
+  {ad: 'Proactive mindset', options: ['Do your job and your boss’s', 'Positive thinking classes', 'Morning meditation'], real: 0, line: 'Be proactive: anticipate the work nobody assigned.'},
+  {ad: 'Rapidly scaling company', options: ['A fish-scale factory', 'Nobody has time to train you', 'Lots of new desks'], real: 1, line: 'Scaling so fast the onboarding doc is a voice note.'},
+  {ad: 'We value work-life balance', options: ['Life fits around work', 'Free gym and spa', 'A four-day week'], real: 0, line: 'The balance tips one way. You can guess which.'},
+  {ad: 'We’ll be in touch', options: ['You will hear back soon', 'You will not hear back', 'Expect a phone call'], real: 1, line: 'The most honest phrase in the whole process. Sort of.'}
+];
+
 const PHRASES = ['We’ll keep your CV on file', 'You’re over­qualified', 'Went with an internal candidate', 'Looking for someone with passion', 'Ghosted after the final round', 'Unpaid trial day', 'Entry level, 5+ years', 'Salary: compet­itive', 'We’re like a family', 'Fast-paced environ­ment', 'What’s your biggest weakness?', 'Rejected by auto-email', 'Re­scheduled 3 times', 'Free “test project”', 'Not a culture fit'];
 const FREE = -1, FREE_AT = 5;
 const LINES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], [0, 5, 10, 15], [3, 6, 9, 12]];
@@ -136,7 +181,7 @@ async function passwordKey(nick, password) {
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
 const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null};
-let DATA = {boards: {}, feed: null, unicorn: null, feedSeq: 0};
+let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
 function setMe(me) {
@@ -149,7 +194,7 @@ function setMe(me) {
 }
 function forget() {
   S = null;
-  DATA = {boards: {}, feed: null, unicorn: null, feedSeq: 0};
+  DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
   Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
@@ -776,6 +821,37 @@ function feedHTML() {
   ${body}`;
 }
 
+const dayCount = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+function decoderHTML() {
+  const box = DATA.decoder;
+  if (!box || !box.data) return box && box.error ? errorBox(box.error, 'decoder-retry') : loadingLine;
+  const {phrase, counts, mine, streak, best} = box.data;
+  const d = DECODER[((Number(phrase) || 0) % DECODER.length + DECODER.length) % DECODER.length];
+  let body;
+  if (mine === null) {
+    const tag = streak > 0 ? `${dayCount(streak)} in a row · play today to keep it` : 'Start a streak today';
+    body = `<span class="tag">${esc(tag)}</span>
+      <p class="decoder-ad">“${esc(d.ad)}”</p>
+      <div class="decoder-opts" role="group" aria-label="What does it really mean?">${d.options.map((o, i) =>
+        `<button class="btn ghost" data-action="decode" data-pick="${i}" data-k="decode-${i}">${esc(o)}</button>`).join('')}</div>`;
+  } else {
+    const total = counts.reduce((a, n) => a + n, 0);
+    const rows = d.options.map((o, i) => {
+      const pct = total ? Math.round(((counts[i] || 0) / total) * 100) : 0;
+      const notes = [i === d.real ? 'real meaning' : '', i === mine ? 'your pick' : ''].filter(Boolean).join(' · ');
+      return `<li class="${i === d.real ? 'real' : ''}"><span class="decoder-opt">${esc(o)}</span><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div><span class="note">${pct}%${notes ? ' · ' + notes : ''}</span></li>`;
+    }).join('');
+    body = `<span class="tag">${esc(`${dayCount(streak)} in a row · best ${best}`)}</span>
+      <p class="decoder-ad">“${esc(d.ad)}”</p>
+      <p class="decoder-verdict" tabindex="-1" data-k="decoder-result"><strong>${mine === d.real ? 'Decoded.' : 'Not quite.'}</strong> It means “${esc(d.options[d.real])}”. ${esc(d.line)}</p>
+      <ul class="decoder-split" aria-label="How members answered today">${rows}</ul>
+      <p class="note">${fmt(total)} ${total === 1 ? 'member has' : 'members have'} decoded today. New phrase tomorrow.</p>`;
+  }
+  return `<h2 id="decoder-h">Daily Decoder</h2>
+  <p class="hint">One job-ad phrase a day. Pick what it really means. Right or wrong, playing keeps your streak.</p>
+  <article class="block decoder" aria-labelledby="decoder-h">${body}</article>`;
+}
+
 function funHTML() {
   if (S.calm) return calmBox('Games');
   const month = new Date().toLocaleString('en-US', {month: 'long'});
@@ -807,6 +883,7 @@ function funHTML() {
     return `<button class="cell ${free ? 'free' : ''} ${winCells.has(idx) ? 'win' : ''} ${near ? 'near' : ''}" data-action="cell" data-cell="${idx}" data-k="cell-${idx}" aria-pressed="${on}" ${free ? 'disabled' : ''}>${free ? 'STILL HERE' : esc(PHRASES[pi])}${near ? '<span class="sr"> (completes a line)</span>' : ''}</button>`;
   }).join('');
   return `
+  ${decoderHTML()}
   <h2>Unicorn of the Week</h2>
   <p class="hint">Vote for the most absurd job ad. The winner becomes Friday’s meme. Company names are hidden automatically. Example ads.</p>
   ${ads}
@@ -908,7 +985,7 @@ const STALE = 30000;
 function load(tab) {
   if (tab === 'boards' && !S.calm) loadBoard(UI.board);
   else if (tab === 'feed') loadFeed();
-  else if (tab === 'fun' && !S.calm) loadUnicorn();
+  else if (tab === 'fun' && !S.calm) { loadDecoder(); loadUnicorn(); }
   else if ((tab === 'home' || tab === 'me') && Date.now() - meAt > 60000) refreshMe();
 }
 async function fetchInto(holder, key, path, stillShown) {
@@ -922,6 +999,10 @@ async function fetchInto(holder, key, path, stillShown) {
 function loadBoard(kind, force) {
   if (force) delete DATA.boards[kind];
   return fetchInto(DATA.boards, kind, '/boards/' + kind, () => UI.tab === 'boards' && UI.board === kind);
+}
+function loadDecoder(force) {
+  if (force) DATA.decoder = null;
+  return fetchInto(DATA, 'decoder', '/decoder', () => UI.tab === 'fun');
 }
 function loadUnicorn(force) {
   if (force) DATA.unicorn = null;
@@ -1440,6 +1521,19 @@ const A = {
     });
   },
   'unicorn-retry'() { loadUnicorn(true); render(); },
+  decode(el) {
+    const pick = Number(el.dataset.pick);
+    return queued(async () => {
+      const data = await api('/decoder', 'POST', {pick});
+      DATA.decoder = {data, at: Date.now()};
+      const d = DECODER[((Number(data.phrase) || 0) % DECODER.length + DECODER.length) % DECODER.length];
+      toast(`${data.mine === d.real ? 'Decoded!' : 'Not quite, but it counts.'} Decoder streak: ${dayCount(data.streak)}.`);
+      render();
+      const result = $('[data-k="decoder-result"]');
+      if (result && UI.tab === 'fun') result.focus({preventScroll: true});
+    });
+  },
+  'decoder-retry'() { loadDecoder(true); render(); },
   cell(el) {
     const i = Number(el.dataset.cell), m = S.bingo.marks;
     const before = winningLines().length, closeBefore = bingoReach().closest;

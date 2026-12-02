@@ -24,6 +24,8 @@
 //   POST   /api/posts/:id/report
 //   GET    /api/unicorn                   this week's Unicorn of the Week votes
 //   POST   /api/unicorn                   vote             {ad}
+//   GET    /api/decoder                   today's Daily Decoder phrase, answers and the member's streak
+//   POST   /api/decoder                   answer           {pick}
 //
 // Requests that change something must be JSON sent from this same site. Together with
 // the SameSite session cookie, that blocks other sites from acting for a signed-in member.
@@ -36,7 +38,8 @@ import * as auth from './auth.js';
 import {
   HttpError, fail, json, isYmd, addDays, diffDays, weekStart, localToday, oneLine, postText, flag,
   NICK_PATTERN, readNick, nickKeyOf, RESERVED_NICKS,
-  INDUSTRIES, COUNTRIES, CATEGORIES, MOVES, MOODS, REACTIONS, CLAIMABLE_BADGES, UNICORN_ADS
+  INDUSTRIES, COUNTRIES, CATEGORIES, MOVES, MOODS, REACTIONS, CLAIMABLE_BADGES, UNICORN_ADS,
+  DECODER_PHRASES, DECODER_START, DECODER_OPTIONS
 } from './util.js';
 
 const MINUTE = 60000;
@@ -76,7 +79,9 @@ const ROUTES = [
   ['POST', /^\/api\/posts\/(\d{1,15})\/react$/, react, true],
   ['POST', /^\/api\/posts\/(\d{1,15})\/report$/, report, true],
   ['GET', /^\/api\/unicorn$/, unicorn, true],
-  ['POST', /^\/api\/unicorn$/, voteUnicorn, true]
+  ['POST', /^\/api\/unicorn$/, voteUnicorn, true],
+  ['GET', /^\/api\/decoder$/, decoder, true],
+  ['POST', /^\/api\/decoder$/, answerDecoder, true]
 ];
 
 // `options.now` lets tests pretend it is another time.
@@ -442,13 +447,14 @@ async function saveGame(ctx) {
 async function exportMe(ctx) {
   const { db, user, now } = ctx;
   const id = user.id;
-  const [checkins, moves, posts, reactions, escapes, votes] = await db.batch([
+  const [checkins, moves, posts, reactions, escapes, votes, decoded] = await db.batch([
     db.prepare('SELECT day, mood FROM checkins WHERE user_id = ?1 ORDER BY day').bind(id),
     db.prepare('SELECT day, kind, n FROM moves WHERE user_id = ?1 ORDER BY day, kind').bind(id),
     db.prepare('SELECT id, kind, cat, body, anon, days, hidden, created_at FROM posts WHERE user_id = ?1 ORDER BY id').bind(id),
     db.prepare('SELECT post_id, kind FROM reactions WHERE user_id = ?1 ORDER BY post_id').bind(id),
     db.prepare('SELECT id, days, role, wall, day FROM escapes WHERE user_id = ?1 ORDER BY id').bind(id),
-    db.prepare('SELECT week, ad FROM votes WHERE user_id = ?1 ORDER BY week').bind(id)
+    db.prepare('SELECT week, ad FROM votes WHERE user_id = ?1 ORDER BY week').bind(id),
+    db.prepare('SELECT day, pick FROM decoder WHERE user_id = ?1 ORDER BY day').bind(id)
   ]);
   const iso = ms => new Date(ms).toISOString();
   const data = {
@@ -480,7 +486,8 @@ async function exportMe(ctx) {
     })),
     reactions: reactions.results.map(x => ({ post: x.post_id, reaction: x.kind })),
     escapes: escapes.results.map(e => ({ escapeeNumber: e.id, daysInQueue: e.days, role: e.role, onTheWall: !!e.wall, day: e.day })),
-    unicornVotes: votes.results
+    unicornVotes: votes.results,
+    decoderAnswers: decoded.results
   };
   const fileName = 'iamunemployed-' + (user.nick_key.replace(/[^a-z0-9_.-]/g, '') || 'account') + '.json';
   return new Response(JSON.stringify(data, null, 2), {
@@ -506,6 +513,7 @@ async function deleteMe(ctx) {
     db.prepare('DELETE FROM moves WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM escapes WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM votes WHERE user_id = ?1').bind(id),
+    db.prepare('DELETE FROM decoder WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM users WHERE id = ?1').bind(id)
   ]);
@@ -815,4 +823,47 @@ async function voteUnicorn(ctx) {
   // One vote per member per week: a second vote in the same week changes nothing.
   await db.prepare('INSERT OR IGNORE INTO votes (week, user_id, ad) VALUES (?1, ?2, ?3)').bind(weekStart(today), user.id, body.ad).run();
   return unicornState(ctx);
+}
+
+/* The Daily Decoder: one job-ad phrase a day, the same for everyone. Right or wrong doesn't matter
+   to the server (the app knows the punchlines); playing on consecutive days builds the streak. */
+
+async function decoderState(ctx) {
+  const { db, user, today } = ctx;
+  const [all, mine] = await db.batch([
+    db.prepare('SELECT pick, COUNT(*) AS n FROM decoder WHERE day = ?1 GROUP BY pick').bind(today),
+    db.prepare('SELECT day, pick FROM decoder WHERE user_id = ?1 AND day <= ?2 ORDER BY day').bind(user.id, today)
+  ]);
+  const counts = Array(DECODER_OPTIONS).fill(0);
+  for (const x of all.results) if (x.pick >= 0 && x.pick < DECODER_OPTIONS) counts[x.pick] = x.n;
+  // Runs of consecutive days: the best one ever, and the one still alive (ending today or yesterday).
+  let best = 0, run = 0, prev = null;
+  for (const { day } of mine.results) {
+    run = prev && diffDays(prev, day) === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = day;
+  }
+  const streak = prev && diffDays(prev, today) <= 1 ? run : 0;
+  const last = mine.results[mine.results.length - 1];
+  const n = DECODER_PHRASES;
+  return {
+    day: today,
+    phrase: ((diffDays(DECODER_START, today) % n) + n) % n,
+    counts,
+    mine: last && last.day === today ? last.pick : null,
+    streak,
+    best
+  };
+}
+
+async function decoder(ctx) {
+  return decoderState(ctx);
+}
+
+async function answerDecoder(ctx) {
+  const { db, body, user, today } = ctx;
+  if (!Number.isInteger(body.pick) || body.pick < 0 || body.pick >= DECODER_OPTIONS) fail(400, 'bad_input', 'Pick one of the three meanings.');
+  // One answer per member per day: a second answer changes nothing.
+  await db.prepare('INSERT OR IGNORE INTO decoder (day, user_id, pick) VALUES (?1, ?2, ?3)').bind(today, user.id, body.pick).run();
+  return decoderState(ctx);
 }

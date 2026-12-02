@@ -230,6 +230,16 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .co{font-size:12px;color:var(--muted)}
 .blur{filter:blur(4px);user-select:none}
 .ad-text{margin:0;font-weight:700;line-height:1.4}
+.decoder{margin-bottom:6px}
+.decoder-ad{margin:0;font:800 20px/1.3 var(--f-body)}
+.decoder-opts{display:flex;flex-direction:column;gap:8px}
+.decoder-opts .btn{width:100%;justify-content:flex-start;text-align:left;white-space:normal}
+.decoder-verdict{margin:0;line-height:1.45}
+.decoder-verdict:focus{outline:2px solid var(--escape);outline-offset:4px;border-radius:6px}
+.decoder-split{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.decoder-split li{display:flex;flex-direction:column;gap:4px}
+.decoder-opt{font-weight:600;font-size:14px}
+.decoder-split .real .bar i{background:var(--escape)}
 .votes{width:100%;display:flex;flex-direction:column;gap:5px}
 .votes span{font-size:12.5px;color:var(--muted)}
 .ad.voted .bar i{background:var(--escape)}
@@ -367,6 +377,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
   /* Fun: the three job ads side by side, a bigger bingo card */
   #view-fun .stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
   #view-fun .bingo{max-width:520px;gap:8px}
+  #view-fun .decoder{max-width:640px}
   #view-fun .cell{font-size:12.5px;padding:8px}
   #view-fun>.btn{align-self:flex-start}
 

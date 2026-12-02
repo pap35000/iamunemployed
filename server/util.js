@@ -99,3 +99,8 @@ export const MOODS = ['awful', 'low', 'meh', 'okay', 'good'];
 export const REACTIONS = { post: ['same', 'hug', 'haha'], escape: ['congrats', 'hug'], hiring: ['useful', 'congrats'] };
 export const CLAIMABLE_BADGES = ['boss', 'speedrun', 'exposure'];
 export const UNICORN_ADS = 3;
+// The Daily Decoder: how many phrases the app has (keep in step with DECODER in site/app/app.js),
+// the day the first one was shown, and how many meanings each phrase offers.
+export const DECODER_PHRASES = 40;
+export const DECODER_START = '2026-12-01';
+export const DECODER_OPTIONS = 3;
