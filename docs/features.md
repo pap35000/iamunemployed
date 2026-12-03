@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-03: New since your last look. Members who open the Feed see how many posts arrived since their last visit, with each one tagged New and a dashed line marking where they left off.
 - 2026-12-02: Daily Decoder. Members can play a one-tap game on the Fun tab each day, picking what a job-ad phrase really means, see how other members answered, and build a Decoder streak for every day they play, right or wrong.
 - 2026-12-02: Bingo line tracker. Members see how many Rejection Bingo squares they have marked and how close their nearest line is, with the squares that would complete a line outlined and a nudge when they are one square away.
 - 2026-12-01: Your spot on Grind of the Week. Members see a card above the Grind board with their rank and moves, how many places they moved since they last looked, and how many moves it takes to pass the next spot and take #1, or a nudge to log their first move of the week.

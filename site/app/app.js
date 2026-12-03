@@ -180,7 +180,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -195,7 +195,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -774,17 +774,32 @@ function toolHTML(p, action, label, armedLabel) {
   const armed = UI.armed === key;
   return `<button class="tool${armed ? ' armed' : ''}" data-action="${action}" data-post="${p.id}" data-k="${key}">${armed ? armedLabel : label}</button>`;
 }
+/* posts that arrived since the member last opened the Feed, remembered only in this browser by the newest post id seen */
+const FEED_KEY = 'iamunemployed-feed-seen:';
+const feedKey = () => FEED_KEY + S.nick.toLowerCase();
+function forgetFeedSeen() { try { localStorage.removeItem(feedKey()); } catch (e) { /* storage unavailable */ } }
+// The first Feed load of a visit fixes what counts as new until the next visit (0: nothing to compare with on this device).
+// Only the All view moves the mark forward, so posts in categories the member did not open are not skipped.
+function markFeedSeen(cat, posts) {
+  let before = 0;
+  try { before = Number(localStorage.getItem(feedKey())) || 0; } catch (e) { before = 0; }
+  if (UI.feedSince === null) UI.feedSince = Number.isSafeInteger(before) && before > 0 ? before : 0;
+  if (cat !== 'All') return;
+  const top = posts.reduce((m, p) => Math.max(m, Number(p.id) || 0), 0);
+  if (top > before) try { localStorage.setItem(feedKey(), String(top)); } catch (e) { /* storage unavailable */ }
+}
+const isNewPost = p => !p.mine && UI.feedSince > 0 && p.id > UI.feedSince;
 function postHTML(p) {
   const nick = p.anon ? 'Anonymous' : p.nick;
   // Anonymous posts come without a day count, so nobody can match them to the boards.
   const pill = p.anon ? '' : p.escapee ? '<span class="pill esc">Escapee</span>' : `<span class="pill joke">${titleFor(p.days)}</span>`;
-  const tag = p.kind === 'hiring' ? '<span class="tag">Referral</span>' : '';
+  const tag = (p.kind === 'hiring' ? '<span class="tag">Referral</span>' : '') + (isNewPost(p) ? ' <span class="tag new">New</span>' : '');
   const when = p.anon ? '' : `${p.escapee ? `Escaped after ${p.days} days` : `Day ${p.days}`} · `;
   const sub = `${when}${esc(p.cat)} · ${ago(p.ts)}`;
   const tools = (p.mine ? '' : toolHTML(p, 'report', 'Report', 'Tap again to report'))
     + (p.canDelete ? toolHTML(p, 'del-post', p.mine ? 'Delete' : 'Remove', p.mine ? 'Tap again to delete' : 'Tap again to remove') : '');
   // tabindex -1: J and K move keyboard focus from post to post without adding Tab stops.
-  return `<article class="post ${p.kind === 'escape' ? 'escape' : ''}" tabindex="-1" data-k="post-${p.id}">
+  return `<article class="post ${p.kind === 'escape' ? 'escape' : ''}${isNewPost(p) ? ' fresh' : ''}" tabindex="-1" data-k="post-${p.id}">
     <header><span class="av ${p.anon ? 'x' : avClass(nick)}" aria-hidden="true">${p.anon ? '?' : esc(initials(nick))}</span>
       <div class="meta"><div class="name">${esc(nick)}${p.mine ? ' <span class="you">(you)</span>' : ''} ${pill} ${tag}</div><div class="sub">${sub}</div></div></header>
     <p>${esc(p.text)}</p>
@@ -809,8 +824,13 @@ function feedHTML() {
   else {
     const posts = f.posts.filter(p => !(S.calm && p.cat === 'Memes'));
     const mine = UI.cat === MINE;
+    // New since the last visit: a count on top and a line where the member left off.
+    const fresh = mine ? 0 : posts.filter(isNewPost).length;
+    const cut = fresh ? posts.findIndex(p => p.id <= UI.feedSince) : -1;
+    const list = posts.map((p, i) => (i === cut && i > 0 ? `<div class="caught-up" role="separator" aria-label="You’re caught up. Older posts below." data-k="caught-up"><span>You’re caught up · older posts</span></div>` : '') + postHTML(p)).join('');
     body = posts.length
-      ? (mine ? `<p class="hint">${posts.length}${f.more ? '+' : ''} ${posts.length === 1 && !f.more ? 'post' : 'posts'} from you. Anonymous ones are marked as yours only on your screen.</p>` : '') + posts.map(postHTML).join('')
+      ? (mine ? `<p class="hint">${posts.length}${f.more ? '+' : ''} ${posts.length === 1 && !f.more ? 'post' : 'posts'} from you. Anonymous ones are marked as yours only on your screen.</p>`
+        : fresh ? `<p class="hint new-since" data-k="new-since"><b>${fresh}${f.more && cut < 0 ? '+' : ''} new</b> since your last look, marked New.${cut > 0 ? ' A line shows where you left off.' : ''}</p>` : '') + list
       : mine
         ? `<div class="empty"><p class="hint">You haven’t posted yet. Everything you share, anonymous posts included, collects here so you can find it again.</p><button class="btn ghost small" data-action="open-compose" data-k="mine-compose">Write your first post</button></div>`
         : UI.cat === 'All' ? emptyBox('No posts yet. Be the first to share something with the queue.') : catEmptyHTML(UI.cat);
@@ -1019,6 +1039,7 @@ function loadFeed(force) {
   const q = new URLSearchParams(feedQuery(cat)).toString();
   api('/posts' + (q ? '?' + q : '')).then(r => {
     if (data.feedSeq === seq) data.feed = {cat, posts: r.posts, more: r.more, at: Date.now()};
+    if (data === DATA && S) markFeedSeen(cat, r.posts);
   }, err => {
     if (data.feedSeq === seq) data.feed = {cat, posts: data.feed.posts, more: data.feed.more, error: err.message, at: Date.now()};
   }).then(() => { if (S && UI.tab === 'feed') render(); });
@@ -1345,6 +1366,7 @@ function onDelete(form) {
     await api('/me', 'DELETE', {nick: typed});
     forgetSupportSeen();
     forgetClimb();
+    forgetFeedSeen();
     closeAll();
     forget();
     showPane('ob-1');
