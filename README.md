@@ -43,7 +43,7 @@ The API routes are listed at the top of `server/app.js`.
 
 ## Before launch
 
-- `site/index.html`: replace `YOUR-DOMAIN` in the `og:image` tag. Its buttons open the app (`app/`, and `app/#login` for log-in).
+- `site/index.html` and `site/features.html`: the link-preview tags use https://iamunemployed.pages.dev. Change them if the site moves to its own domain. `site/og-image.png` is the preview image.
 - `site/privacy.html`: fill in the highlighted placeholders (name, city, contact email).
 
 ## Publishing
