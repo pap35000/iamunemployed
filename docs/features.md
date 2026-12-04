@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-04: Personal records. Members can see on the Me tab their busiest day, most applications in one day and busiest week ever, with when they set each one and a nudge when today ties the record.
 - 2026-12-03: New since your last look. Members who open the Feed see how many posts arrived since their last visit, with each one tagged New and a dashed line marking where they left off.
 - 2026-12-02: Daily Decoder. Members can play a one-tap game on the Fun tab each day, picking what a job-ad phrase really means, see how other members answered, and build a Decoder streak for every day they play, right or wrong.
 - 2026-12-02: Bingo line tracker. Members see how many Rejection Bingo squares they have marked and how close their nearest line is, with the squares that would complete a line outlined and a nudge when they are one square away.
@@ -38,5 +39,6 @@ One new member-visible feature ships at a time. Newest first.
 - Undo for a mood check-in logged by mistake.
 - Remember the last category a member posted in and suggest it next time.
 - Count Rejection Bingo lines won across months on the Me tab.
+- A small toast the moment a move sets a new busiest-day record.
 - A Decoder badge for a 7-day Decoder streak.
 - A share card for today's Decoder phrase and its real meaning (hidden in calm mode).

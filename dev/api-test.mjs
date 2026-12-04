@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { handle } from '../server/app.js';
 import { forgetSchema } from '../server/db.js';
 import { openD1 } from './d1-local.mjs';
+import { weekStart } from '../server/util.js';
 
 const ORIGIN = 'https://iamunemployed.test';
 const DAY = 86400000;
@@ -210,6 +211,35 @@ await test('the move history holds the last 14 days of moves, privately', async 
   await join(other, 'Peeker_9', { publicBoard: false });
   assert.ok(!JSON.stringify((await other.get('/boards/grind')).data).includes('moveDays'), 'boards never carry the move history');
   assert.deepEqual((await other.get('/me')).data.me.moveDays, [], 'another member sees only their own (empty) history');
+});
+
+await test('personal records: busiest day, most applications in a day and busiest week, privately', async () => {
+  const m = new Member();
+  await join(m, 'Recorder_9', { publicBoard: false, startDate: ymd(START - 60 * DAY) });
+  assert.deepEqual((await m.get('/me')).data.me.records, { day: null, applied: null, week: null }, 'nothing logged yet');
+  const plan = [[30, 'applied'], [30, 'applied'], [30, 'applied'], [9, 'interview'], [9, 'coffee'], [9, 'course'], [9, 'rejected'],
+    [1, 'applied'], [1, 'ghosted'], [1, 'course'], [1, 'workout']];
+  const weeks = {};
+  for (const [ago, kind] of plan) {
+    m.now = START - ago * DAY;
+    assert.equal((await m.post('/moves', { kind })).status, 200);
+    const w = weekStart(ymd(m.now));
+    weeks[w] = (weeks[w] || 0) + 1;
+  }
+  m.now = START;
+  const top = Object.entries(weeks).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+  let me = (await m.get('/me')).data.me;
+  assert.deepEqual(me.records.day, { day: ymd(START - 9 * DAY), n: 4 }, 'a tie keeps the earlier day');
+  assert.deepEqual(me.records.applied, { day: ymd(START - 30 * DAY), n: 3 });
+  assert.deepEqual(me.records.week, { week: top[0], n: top[1] }, 'weeks start on Monday');
+  for (let i = 0; i < 5; i++) me = (await m.post('/moves', { kind: 'helped' })).data.me;
+  assert.deepEqual(me.records.day, { day: TODAY, n: 5 }, 'a new record shows right after the move');
+  me = (await m.del('/moves', { kind: 'helped' })).data.me;
+  assert.deepEqual(me.records.day, { day: ymd(START - 9 * DAY), n: 4 }, 'undoing a move takes the record back');
+  const other = new Member();
+  await join(other, 'Peeker_10', { publicBoard: false });
+  assert.deepEqual((await other.get('/me')).data.me.records, { day: null, applied: null, week: null }, 'only their own records');
+  assert.ok(!JSON.stringify((await other.get('/boards/grind')).data).includes('records'), 'boards never carry records');
 });
 
 await test('moves add up for today, this week and in total', async () => {

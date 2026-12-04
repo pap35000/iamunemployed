@@ -284,6 +284,8 @@ const GRIND_AHEAD = `SELECT COUNT(*) AS n FROM (
   ) AS t
   WHERE t.total > 0 AND (t.total > (${MY_WEEK}) OR (t.total = (${MY_WEEK}) AND t.user_id < ?1))`;
 
+const record = (row, key) => (row && isYmd(row[key]) && row.n > 0 ? { [key]: row[key], n: row.n } : null);
+
 // A streak counts while the last check-in was today or yesterday.
 const liveStreak = (row, today) => (row.last_checkin && row.last_checkin >= addDays(today, -1) ? row.streak : 0);
 
@@ -312,7 +314,15 @@ async function loadMe(ctx, userId) {
     // Reactions other members left on this member's visible posts, anonymous ones included.
     db.prepare(`SELECT r.kind, COUNT(*) AS n FROM reactions r JOIN posts p ON p.id = r.post_id
       WHERE p.user_id = ?1 AND p.hidden = 0 AND r.user_id != ?1 GROUP BY r.kind`).bind(userId),
-    db.prepare('SELECT COUNT(*) AS n FROM posts WHERE user_id = ?1 AND hidden = 0').bind(userId)
+    db.prepare('SELECT COUNT(*) AS n FROM posts WHERE user_id = ?1 AND hidden = 0').bind(userId),
+    // Personal records, private to the member. On a tie the earlier day or week keeps the record.
+    db.prepare(`SELECT day, SUM(n) AS n FROM moves WHERE user_id = ?1 AND day <= ?2
+      GROUP BY day HAVING SUM(n) > 0 ORDER BY SUM(n) DESC, day ASC LIMIT 1`).bind(userId, today),
+    db.prepare(`SELECT day, SUM(n) AS n FROM moves WHERE user_id = ?1 AND day <= ?2 AND kind = 'applied'
+      GROUP BY day HAVING SUM(n) > 0 ORDER BY SUM(n) DESC, day ASC LIMIT 1`).bind(userId, today),
+    // The Monday of each move's week: six days back, then forward to the next Monday.
+    db.prepare(`SELECT date(day, '-6 days', 'weekday 1') AS week, SUM(n) AS n FROM moves WHERE user_id = ?1 AND day <= ?2
+      GROUP BY week HAVING SUM(n) > 0 ORDER BY SUM(n) DESC, week ASC LIMIT 1`).bind(userId, today)
   ]);
   const rows = i => r[i].results;
   const u = rows(0)[0];
@@ -357,6 +367,12 @@ async function loadMe(ctx, userId) {
     // Private to the member: support received on their own posts, never who sent it.
     received,
     postCount: rows(16)[0].n,
+    // Private to the member: their busiest day, most applications in a day and busiest week (Monday).
+    records: {
+      day: record(rows(17)[0], 'day'),
+      applied: record(rows(18)[0], 'day'),
+      week: record(rows(19)[0], 'week')
+    },
     lastInterview: rows(13)[0] ? rows(13)[0].day || null : null,
     today: { date: today, mood: rows(4)[0] ? rows(4)[0].mood : null, moves: todayMoves },
     totals,

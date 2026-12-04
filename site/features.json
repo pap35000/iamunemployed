@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-04", "area": "me", "name": "Personal records", "text": "See your busiest day, most applications in one day and busiest week ever on the Me tab, with when you set each one."},
     {"date": "2026-12-03", "area": "feed", "name": "New since your last look", "text": "Open the Feed to see how many posts arrived since your last visit, each tagged New, with a line where you left off."},
     {"date": "2026-12-02", "area": "fun", "name": "Daily Decoder", "text": "Each day, pick what a job-ad phrase really means, see how everyone answered, and keep a streak going just by playing."},
     {"date": "2026-12-02", "area": "fun", "name": "Bingo line tracker", "text": "See how many bingo squares you’ve marked and how close your nearest line is, with the winning squares outlined for you."},

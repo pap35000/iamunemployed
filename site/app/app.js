@@ -444,6 +444,33 @@ function streakBestHTML() {
   <p class="hint streak-best">${esc(hint)}${joke ? ` <span class="joke">${esc(joke)}</span>` : ''}</p>`;
 }
 
+/* personal records from the member's whole history, private to the member */
+const shortDay = day => parseYmd(day).toLocaleDateString('en-GB', day.slice(0, 4) === S.today.date.slice(0, 4) ? {day: 'numeric', month: 'short'} : {day: 'numeric', month: 'short', year: 'numeric'});
+function recordsHTML() {
+  const rec = S.records || {}, today = S.today.date;
+  const tile = (r, word, when) => `<div><b>${r ? fmt(r.n) : '–'}</b><span>${word}</span><span class="rec-when">${r ? esc(when(r)) : 'No record yet'}</span></div>`;
+  const dayWhen = r => (r.day === today ? 'Today' : shortDay(r.day));
+  const weekWhen = r => (r.week === addDays(lastMonday(), 7) ? 'This week' : 'Week of ' + shortDay(r.week));
+  const todayAll = MOVES.reduce((n, [k]) => n + (S.today.moves[k] || 0), 0);
+  let hint, joke = '';
+  if (!rec.day) hint = 'Log a move on the Queue tab and your busiest day, most applications in a day and busiest week will show up here.';
+  else if (rec.day.day === today) {
+    hint = `Today is your busiest day yet, with ${fmt(rec.day.n)} ${rec.day.n === 1 ? 'move' : 'moves'}.`;
+    joke = 'Somebody update the LinkedIn headline.';
+  } else if (todayAll && todayAll === rec.day.n) hint = 'Today ties your busiest day. One more move sets a new record.';
+  else {
+    hint = 'Records count every move you’ve logged, rejections included. Rest days don’t take anything away.';
+    joke = 'Your personal bests, reviewed by nobody’s hiring committee.';
+  }
+  return `<h3 id="records-h">Personal records</h3>
+  <div class="stats records" role="group" aria-labelledby="records-h">
+    ${tile(rec.day, 'moves in one day', dayWhen)}
+    ${tile(rec.applied, 'applications in one day', dayWhen)}
+    ${tile(rec.week, 'moves in one week', weekWhen)}
+  </div>
+  <p class="hint streak-best">${esc(hint)}${joke ? ` <span class="joke">${esc(joke)}</span>` : ''} Only you see this.</p>`;
+}
+
 /* support other members left on the member's own posts, private to the member */
 const RECEIVED_ORDER = ['hug', 'same', 'congrats', 'useful', 'haha'];
 /* reactions that arrived since the member last looked, remembered only in this browser */
@@ -940,6 +967,7 @@ function meHTML() {
   <h3>Your Wrapped so far</h3>
   <div class="wrapped">${tiles.map(([n, l]) => `<div><b>${fmt(n)}</b><span>${l}</span></div>`).join('')}</div>
   ${streakBestHTML()}
+  ${recordsHTML()}
   ${supportHTML()}
   ${moodStripHTML()}
   ${weekCompareHTML()}
