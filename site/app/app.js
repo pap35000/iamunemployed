@@ -180,7 +180,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, dayRecord: null};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -451,7 +451,7 @@ function recordsHTML() {
   const tile = (r, word, when) => `<div><b>${r ? fmt(r.n) : '–'}</b><span>${word}</span><span class="rec-when">${r ? esc(when(r)) : 'No record yet'}</span></div>`;
   const dayWhen = r => (r.day === today ? 'Today' : shortDay(r.day));
   const weekWhen = r => (r.week === addDays(lastMonday(), 7) ? 'This week' : 'Week of ' + shortDay(r.week));
-  const todayAll = MOVES.reduce((n, [k]) => n + (S.today.moves[k] || 0), 0);
+  const todayAll = todayMoveCount();
   let hint, joke = '';
   if (!rec.day) hint = 'Log a move on the Queue tab and your busiest day, most applications in a day and busiest week will show up here.';
   else if (rec.day.day === today) {
@@ -469,6 +469,42 @@ function recordsHTML() {
     ${tile(rec.week, 'moves in one week', weekWhen)}
   </div>
   <p class="hint streak-best">${esc(hint)}${joke ? ` <span class="joke">${esc(joke)}</span>` : ''} Only you see this.</p>`;
+}
+
+/* chasing the busiest day: a line under today's moves on the Queue tab, and a note when a move beats an older record.
+   A tie keeps the older day as the record, so a record dated today is always a new one. */
+const recordSnap = () => ({day: S.records && S.records.day, applied: S.records && S.records.applied});
+const todayMoveCount = () => MOVES.reduce((n, [k]) => n + (S.today.moves[k] || 0), 0);
+function recordChaseHTML() {
+  const rec = S.records && S.records.day, today = S.today.date, n = todayMoveCount();
+  if (!rec || !n) return '';
+  let msg;
+  if (rec.day === today) {
+    if (UI.dayRecord !== today) return '';
+    msg = `New busiest day: ${fmt(n)} ${n === 1 ? 'move' : 'moves'} and counting.`;
+  } else {
+    const need = rec.n + 1 - n;
+    msg = need === 1
+      ? `One more move beats your busiest day (${fmt(rec.n)} on ${shortDay(rec.day)}).`
+      : `${fmt(need)} more moves beat your busiest day (${fmt(rec.n)} on ${shortDay(rec.day)}).`;
+  }
+  return `<p class="log record-chase" data-k="record-chase">${esc(msg)}</p>`;
+}
+function newDayRecordMsg(before) {
+  const today = S.today.date, rec = S.records || {};
+  const beat = (old, now) => old && old.day !== today && now && now.day === today && now.n > old.n;
+  const notes = [];
+  if (beat(before.day, rec.day)) {
+    UI.dayRecord = today;
+    notes.push(`New record: ${fmt(rec.day.n)} moves today, your busiest day yet (old best ${fmt(before.day.n)}).`);
+  }
+  if (beat(before.applied, rec.applied)) {
+    notes.push(notes.length
+      ? `That’s also your most applications in one day: ${fmt(rec.applied.n)}.`
+      : `New record: ${fmt(rec.applied.n)} applications today, your most in one day (old best ${fmt(before.applied.n)}).`);
+  }
+  if (!notes.length) return '';
+  return ' ' + notes.join(' ') + (S.calm ? '' : ' Productivity this high used to come with a salary.');
 }
 
 /* support other members left on the member's own posts, private to the member */
@@ -683,6 +719,7 @@ function homeHTML() {
     <p class="hint">Log a move. Rejections count too.</p>
     <div class="chips">${MOVES.map(([k, l], i) => `<button class="chip" data-action="move" data-move="${k}" data-k="move-${k}"${i === 0 ? ' aria-keyshortcuts="M"' : ''}>${l}${S.today.moves[k] ? `<span class="n">${S.today.moves[k]}</span>` : ''}</button>`).join('')}</div>
     <p class="log">${esc(logLine)}</p>
+    ${recordChaseHTML()}
     ${undoHTML(logged)}
   </div>
   ${goalHTML()}
@@ -1314,6 +1351,7 @@ function enterApp(me) {
   setMe(me);
   UI.board = 'legends';
   UI.cat = 'All';
+  UI.dayRecord = null;
   $('#scr-splash').hidden = true;
   UI.newSupport = supportSince();
   render();
@@ -1455,12 +1493,12 @@ const A = {
   move(el) {
     const k = el.dataset.move;
     return queued(async () => {
-      const before = S.grindRank, appliedBefore = S.weekApplied || 0, streakBefore = S.streak || 0, rec = streakSnap();
+      const before = S.grindRank, appliedBefore = S.weekApplied || 0, streakBefore = S.streak || 0, rec = streakSnap(), dayRec = recordSnap();
       const names = await withBadges(async () => setMe((await api('/moves', 'POST', {kind: k})).me));
       let msg = k === 'ghosted' ? `Ghosting logged. Ghost Whisperer ${Math.min(S.totals.ghosted, 10)}/10.` : MOVE_TOAST[k];
       if (S.weekGoal && appliedBefore < S.weekGoal && S.weekApplied >= S.weekGoal) msg += ' Weekly goal reached!';
       if (!S.calm && S.grindRank < before) msg += ` You’re now #${S.grindRank} on Grind of the Week.`;
-      msg += newRecordMsg(rec);
+      msg += newRecordMsg(rec) + newDayRecordMsg(dayRec);
       delete DATA.boards.grind;
       msg += unlockedMsg(names);
       render();
