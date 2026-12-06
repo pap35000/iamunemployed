@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-06: Title ladder. Members can open the whole title ladder on the Legends board to see every queue title, the ones they already earned and when, where they are now, and the date each next title arrives.
 - 2026-12-05: Busiest-day chase. Members see under today's moves on the Queue tab how many more moves beat their busiest day, and get a note in the move toast the moment they set a new busiest day or most applications in one day.
 - 2026-12-04: Personal records. Members can see on the Me tab their busiest day, most applications in one day and busiest week ever, with when they set each one and a nudge when today ties the record.
 - 2026-12-03: New since your last look. Members who open the Feed see how many posts arrived since their last visit, with each one tagged New and a dashed line marking where they left off.
@@ -34,7 +35,7 @@ One new member-visible feature ships at a time. Newest first.
 
 - Goal streak: weeks in a row with the application goal met, plus a badge.
 - Share card for reaching the weekly goal (hidden in calm mode).
-- Days left in your current Legends title and the next title's name, on the Legends board.
+- Show the title a member escaped with on the Escapees wall.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - Highlight which of my posts got the new reactions in the Mine filter.
 - Undo for a mood check-in logged by mistake.

@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-06", "area": "boards", "name": "Title ladder", "text": "Open the title ladder on the Legends board to see every queue title, the ones you already earned and the date the next one arrives."},
     {"date": "2026-12-05", "area": "queue", "name": "Busiest-day chase", "text": "Under today’s moves you see how many more beat your busiest day, and a note cheers the moment you set a new record."},
     {"date": "2026-12-04", "area": "me", "name": "Personal records", "text": "See your busiest day, most applications in one day and busiest week ever on the Me tab, with when you set each one."},
     {"date": "2026-12-03", "area": "feed", "name": "New since your last look", "text": "Open the Feed to see how many posts arrived since your last visit, each tagged New, with a line where you left off."},

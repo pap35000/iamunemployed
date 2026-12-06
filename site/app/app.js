@@ -180,7 +180,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, dayRecord: null};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, dayRecord: null, ladder: false};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -195,7 +195,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, ladder: false});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -799,6 +799,31 @@ function climbHTML(rows, me) {
 function rowHTML(rk, nick, pill, right, me, onlyYou, extra) {
   return `<li class="${me ? 'me' : ''} ${extra || ''}"><span class="rk">${rk}</span><span class="who"><b>${esc(nick)}${me ? ' <em>(you)</em>' : ''}</b>${pill}${onlyYou ? '<small>Only visible to you</small>' : ''}</span>${right}</li>`;
 }
+/* the member's title ladder on the Legends board: every queue title, which ones they hold or held,
+   and the day each next one arrives (worked out from their start date, nothing stored) */
+const rangeText = t => t[1] === Infinity ? `Day ${fmt(t[0])} and up` : `Days ${fmt(t[0])} to ${fmt(t[1])}`;
+function ladderHTML() {
+  if (S.escaped || !S.startDate) return '';
+  const d = days(), ti = tierOf(d), next = TITLES[ti + 1];
+  const on = t => shortDay(addDays(S.startDate, t[0]));
+  const toNext = next ? next[0] - d : 0;
+  const head = next
+    ? `<b id="ladder-h">Next title: ${esc(next[2])}</b> in ${fmt(toNext)} ${toNext === 1 ? 'day' : 'days'}, on ${esc(on(next))}.`
+    : `<b id="ladder-h">You hold the top title, ${esc(TITLES[ti][2])}.</b> The only way up from here is out.`;
+  const items = TITLES.map((t, i) => {
+    const state = i < ti ? 'done' : i === ti ? 'now' : 'later';
+    const left = t[0] - d;
+    const when = state === 'done' ? `${i === 0 ? 'Started' : 'Earned'} ${on(t)}` : state === 'now' ? `You’re here · day ${fmt(d)}`
+      : `In ${fmt(left)} ${left === 1 ? 'day' : 'days'} · ${on(t)}`;
+    return `<li class="${state}"${state === 'now' ? ' aria-current="step"' : ''}><span class="ladder-mark" aria-hidden="true">${state === 'done' ? '✓' : state === 'now' ? '●' : '○'}</span><span class="who"><b>${esc(t[2])}</b><small>${rangeText(t)}</small></span><small class="when">${esc(when)}</small></li>`;
+  }).join('');
+  return `<div class="block ladder-box" role="group" aria-labelledby="ladder-h">
+    <p class="hint">${head}</p>
+    <button class="btn ghost small" data-action="ladder" data-k="ladder" aria-expanded="${UI.ladder}" aria-controls="ladder-list">${UI.ladder ? 'Hide the title ladder' : 'See the whole title ladder'}</button>
+    <ol class="ladder" id="ladder-list"${UI.ladder ? '' : ' hidden'}>${items}</ol>
+    ${UI.ladder ? '<p class="hint">Every title is a joke at the queue’s expense. Escaping outranks all of them.</p>' : ''}
+  </div>`;
+}
 function boardsHTML() {
   if (S.calm) return calmBox('Leaderboards');
   const tabs = [['legends', 'Legends'], ['escapees', 'Escapees'], ['grind', 'Grind']];
@@ -826,7 +851,7 @@ function boardsHTML() {
     const pill = d => `<span class="pill">${titleFor(d)}</span>`;
     let list = rows.map(r => rowHTML(String(r.rank), r.nick, pill(r.days), `<span class="led">${pad(r.days)}</span>`, r.me, false)).join('');
     if (me && !rows.some(r => r.me)) list += rowHTML(String(me.rank), S.nick, pill(me.days), `<span class="led">${pad(me.days)}</span>`, true, !S.publicBoard, 'gap');
-    body = (list ? `<ol class="board">${list}</ol>` : emptyBox('Nobody is on the public board yet.'))
+    body = ladderHTML() + (list ? `<ol class="board">${list}</ol>` : emptyBox('Nobody is on the public board yet.'))
       + '<p class="note">The longer the wait, the more ridiculous the title. Only members who join the public boards are listed.</p>';
   }
   return `${seg}<h2>${titles[UI.board]}</h2>${banner}${body}`;
@@ -1535,6 +1560,7 @@ const A = {
   board(el) { UI.board = el.dataset.board; render(); },
   'board-retry'() { loadBoard(UI.board, true); render(); },
   'climb-move'() { jumpToMoves(); },
+  ladder() { UI.ladder = !UI.ladder; render(); },
   'join-board'() { return saveSettings({publicBoard: true}, () => `You’re on the boards as ${S.nick}.`); },
   cat(el) { UI.cat = el.dataset.cat; render(); },
   'my-posts'() { UI.cat = MINE; go('feed'); },
