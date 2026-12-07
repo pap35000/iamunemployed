@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-07: Decoder Ring badge. Members can earn a new Decoder Ring badge by playing the Daily Decoder 7 days in a row, see how many days are left under today's phrase, and follow its progress on the Me tab.
 - 2026-12-06: Title ladder. Members can open the whole title ladder on the Legends board to see every queue title, the ones they already earned and when, where they are now, and the date each next title arrives.
 - 2026-12-05: Busiest-day chase. Members see under today's moves on the Queue tab how many more moves beat their busiest day, and get a note in the move toast the moment they set a new busiest day or most applications in one day.
 - 2026-12-04: Personal records. Members can see on the Me tab their busiest day, most applications in one day and busiest week ever, with when they set each one and a nudge when today ties the record.
@@ -42,5 +43,5 @@ One new member-visible feature ships at a time. Newest first.
 - Remember the last category a member posted in and suggest it next time.
 - Count Rejection Bingo lines won across months on the Me tab.
 - A matching chase line for the busiest week, on the This week vs last week card.
-- A Decoder badge for a 7-day Decoder streak.
+- Show the Decoder Ring progress in the Streaks card on the Me tab.
 - A share card for today's Decoder phrase and its real meaning (hidden in calm mode).

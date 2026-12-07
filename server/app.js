@@ -322,7 +322,8 @@ async function loadMe(ctx, userId) {
       GROUP BY day HAVING SUM(n) > 0 ORDER BY SUM(n) DESC, day ASC LIMIT 1`).bind(userId, today),
     // The Monday of each move's week: six days back, then forward to the next Monday.
     db.prepare(`SELECT date(day, '-6 days', 'weekday 1') AS week, SUM(n) AS n FROM moves WHERE user_id = ?1 AND day <= ?2
-      GROUP BY week HAVING SUM(n) > 0 ORDER BY SUM(n) DESC, week ASC LIMIT 1`).bind(userId, today)
+      GROUP BY week HAVING SUM(n) > 0 ORDER BY SUM(n) DESC, week ASC LIMIT 1`).bind(userId, today),
+    db.prepare('SELECT day FROM decoder WHERE user_id = ?1 AND day <= ?2 ORDER BY day').bind(userId, today)
   ]);
   const rows = i => r[i].results;
   const u = rows(0)[0];
@@ -380,6 +381,8 @@ async function loadMe(ctx, userId) {
     bingo: game.bingo,
     unicornVote: rows(7)[0] ? rows(7)[0].ad : null,
     unicornEver: rows(8)[0].n > 0,
+    // The longest run of Daily Decoder days in a row, for the Decoder Ring badge.
+    decoderBest: decoderRuns(rows(20), today).best,
     peak: Math.max(u.escaped ? 0 : queueDays, rows(6)[0].n),
     cheers: rows(10)[0].n,
     grindRank: rows(9)[0].n + 1,
@@ -844,6 +847,17 @@ async function voteUnicorn(ctx) {
 /* The Daily Decoder: one job-ad phrase a day, the same for everyone. Right or wrong doesn't matter
    to the server (the app knows the punchlines); playing on consecutive days builds the streak. */
 
+// Runs of consecutive days played, oldest first: the best one ever, and the one still alive (ending today or yesterday).
+function decoderRuns(rows, today) {
+  let best = 0, run = 0, prev = null;
+  for (const { day } of rows) {
+    run = prev && diffDays(prev, day) === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = day;
+  }
+  return { streak: prev && diffDays(prev, today) <= 1 ? run : 0, best };
+}
+
 async function decoderState(ctx) {
   const { db, user, today } = ctx;
   const [all, mine] = await db.batch([
@@ -852,14 +866,7 @@ async function decoderState(ctx) {
   ]);
   const counts = Array(DECODER_OPTIONS).fill(0);
   for (const x of all.results) if (x.pick >= 0 && x.pick < DECODER_OPTIONS) counts[x.pick] = x.n;
-  // Runs of consecutive days: the best one ever, and the one still alive (ending today or yesterday).
-  let best = 0, run = 0, prev = null;
-  for (const { day } of mine.results) {
-    run = prev && diffDays(prev, day) === 1 ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = day;
-  }
-  const streak = prev && diffDays(prev, today) <= 1 ? run : 0;
+  const { streak, best } = decoderRuns(mine.results, today);
   const last = mine.results[mine.results.length - 1];
   const n = DECODER_PHRASES;
   return {

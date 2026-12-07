@@ -640,6 +640,22 @@ await test('Daily Decoder streak counts days played', async () => {
   r = await dan.post('/decoder', { pick: 2 });
   assert.equal(r.data.streak, 1);
   assert.equal(r.data.best, 3, 'the best run is kept');
+  assert.equal((await dan.get('/me')).data.me.decoderBest, 3, 'the Me payload carries the best Decoder run');
+});
+
+await test('Decoder Ring: the best Decoder run reaches the Me payload', async () => {
+  const eve = new Member();
+  eve.now = START - 7 * DAY;
+  await join(eve, 'Decoder_Eve');
+  assert.equal((await eve.get('/me')).data.me.decoderBest, 0, 'no games yet');
+  for (let back = 7; back >= 1; back--) {
+    eve.now = START - back * DAY;
+    assert.equal((await eve.post('/decoder', { pick: 0 })).status, 200);
+  }
+  eve.now = START + 3 * DAY;
+  const me = (await eve.get('/me')).data.me;
+  assert.equal(me.decoderBest, 7, 'seven days in a row, kept after the streak ends');
+  assert.equal((await eve.get('/decoder')).data.streak, 0);
 });
 
 await test('settings are saved and checked', async () => {

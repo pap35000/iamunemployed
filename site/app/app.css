@@ -257,6 +257,7 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .decoder-split{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .decoder-split li{display:flex;flex-direction:column;gap:4px}
 .decoder-opt{font-weight:600;font-size:14px}
+.decoder-ring{border-top:1px dashed var(--line);padding-top:10px}
 .decoder-split .real .bar i{background:var(--escape)}
 .votes{width:100%;display:flex;flex-direction:column;gap:5px}
 .votes span{font-size:12.5px;color:var(--muted)}

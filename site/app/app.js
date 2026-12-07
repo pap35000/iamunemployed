@@ -203,6 +203,8 @@ const days = () => S.escaped ? (S.escapedDays || 0) : Math.max(0, diffDays(S.sta
 
 /* badges */
 const CLOCKED_DAYS = 30; // best streak that earns Clocked In; it stays earned after the streak ends
+const DECODER_RING_DAYS = 7; // Daily Decoder days in a row that earn Decoder Ring; it stays earned too
+const decoderBest = () => Math.max(S.decoderBest || 0, DATA.decoder && DATA.decoder.data ? DATA.decoder.data.best || 0 : 0);
 const peakDays = () => Math.max(days(), S.escapedDays || 0, S.peak || 0);
 const BADGES = [
   {id: 'centurion', name: 'Centurion', desc: '100 days in the queue', prog: () => [Math.min(peakDays(), 100), 100]},
@@ -214,6 +216,7 @@ const BADGES = [
   {id: 'speedrun', name: 'Speedrun Rejection', desc: 'Rejected within 3 minutes of applying', claim: true},
   {id: 'exposure', name: 'Paid in Exposure', desc: 'Offered an unpaid “opportunity”', claim: true},
   {id: 'unicorn', name: 'Unicorn Spotter', desc: 'Voted for Unicorn of the Week', earned: () => !!S.unicornEver},
+  {id: 'decoder', name: 'Decoder Ring', desc: 'Played the Daily Decoder 7 days in a row. Fluent in job-ad', prog: () => [Math.min(decoderBest(), DECODER_RING_DAYS), DECODER_RING_DAYS]},
   {id: 'bingo', name: 'Bingo!', desc: 'A full line in Rejection Bingo', earned: () => !!(S.bingo && S.bingo.won)},
   {id: 'escapee', name: 'Escapee', desc: 'Landed a job', earned: () => !!S.escapeNo},
   {id: 'sequel', name: 'The Sequel', desc: 'Came back after an escape, with zero shame', earned: () => !!S.sequel},
@@ -958,7 +961,18 @@ function decoderHTML() {
   }
   return `<h2 id="decoder-h">Daily Decoder</h2>
   <p class="hint">One job-ad phrase a day. Pick what it really means. Right or wrong, playing keeps your streak.</p>
-  <article class="block decoder" aria-labelledby="decoder-h">${body}</article>`;
+  <article class="block decoder" aria-labelledby="decoder-h">${body}${decoderRingHTML(streak, mine !== null)}</article>`;
+}
+
+// Progress towards the Decoder Ring badge, counted from the streak that is still alive.
+function decoderRingHTML(streak, played) {
+  if (decoderBest() >= DECODER_RING_DAYS) return '<p class="note decoder-ring"><strong>Decoder Ring</strong> earned. Fluent in job-ad.</p>';
+  const left = Math.max(1, DECODER_RING_DAYS - streak);
+  const dw = n => `${n} more ${n === 1 ? 'day' : 'days'} in a row`;
+  const how = played
+    ? (left === 1 ? 'Come back tomorrow' : `Come back ${dw(left)}`)
+    : (left === 1 ? 'Play today' : `Play today and ${dw(left - 1)}`);
+  return `<p class="note decoder-ring">${how} to earn the <strong>Decoder Ring</strong> badge.</p>`;
 }
 
 function funHTML() {
@@ -1638,10 +1652,14 @@ const A = {
   decode(el) {
     const pick = Number(el.dataset.pick);
     return queued(async () => {
-      const data = await api('/decoder', 'POST', {pick});
-      DATA.decoder = {data, at: Date.now()};
+      let data;
+      const names = await withBadges(async () => {
+        data = await api('/decoder', 'POST', {pick});
+        DATA.decoder = {data, at: Date.now()};
+        S.decoderBest = Math.max(S.decoderBest || 0, data.best || 0);
+      });
       const d = DECODER[((Number(data.phrase) || 0) % DECODER.length + DECODER.length) % DECODER.length];
-      toast(`${data.mine === d.real ? 'Decoded!' : 'Not quite, but it counts.'} Decoder streak: ${dayCount(data.streak)}.`);
+      toast(`${data.mine === d.real ? 'Decoded!' : 'Not quite, but it counts.'} Decoder streak: ${dayCount(data.streak)}.${unlockedMsg(names)}`);
       render();
       const result = $('[data-k="decoder-result"]');
       if (result && UI.tab === 'fun') result.focus({preventScroll: true});
