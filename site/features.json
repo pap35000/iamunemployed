@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-08", "area": "boards", "name": "Escape stats", "text": "See how many members escaped, how long half of them waited, and how many left holding each title, yours included, on the Escapees board."},
     {"date": "2026-12-07", "area": "fun", "name": "Decoder Ring badge", "text": "Play the Daily Decoder seven days in a row to earn the Decoder Ring badge, and see how many days you have left under today's phrase."},
     {"date": "2026-12-06", "area": "boards", "name": "Title ladder", "text": "Open the title ladder on the Legends board to see every queue title, the ones you already earned and the date the next one arrives."},
     {"date": "2026-12-05", "area": "queue", "name": "Busiest-day chase", "text": "Under today’s moves you see how many more beat your busiest day, and a note cheers the moment you set a new record."},

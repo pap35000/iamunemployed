@@ -197,6 +197,13 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .ladder li.later .who b{color:var(--muted)}
 .ladder .when{font-size:11.5px;color:var(--muted);text-align:right}
 .ladder li.now .when{color:var(--ink);font-weight:600}
+.esc-tiers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.esc-tiers li{display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,32%) 2.5em;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.esc-tiers li:first-child{border-top:0}
+.esc-tiers li.now{background:var(--ticket-soft);border-radius:10px;padding-inline:8px;margin-inline:-8px}
+.esc-tiers .who .esc-you{color:var(--ink);font-weight:600}
+.esc-tiers .bar i{background:var(--escape)}
+.esc-tiers .n{font:700 13px var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
 .rk{font:700 12.5px var(--f-mono);color:var(--muted)}
 .who{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .who b{max-width:100%;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

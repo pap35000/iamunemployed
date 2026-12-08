@@ -827,6 +827,31 @@ function ladderHTML() {
     ${UI.ladder ? '<p class="hint">Every title is a joke at the queue’s expense. Escaping outranks all of them.</p>' : ''}
   </div>`;
 }
+/* escape stats on the Escapees board: every escape on the wall, the median wait, and how many
+   escaped while holding each queue title, with the member's own title marked */
+function escStatsHTML(st) {
+  if (!st || !st.total || !Array.isArray(st.tiers)) return '';
+  const top = Math.max(1, ...st.tiers);
+  const ti = tierOf(days());
+  const mark = S.escaped || S.startDate ? ti : -1;
+  const items = TITLES.map((t, i) => {
+    const n = Number(st.tiers[i]) || 0;
+    const tag = i === mark ? `<small class="esc-you">${S.escaped ? 'Your exit' : 'You’re here'}</small>` : '';
+    return `<li class="${i === mark ? 'now' : ''}"><span class="who"><b>${esc(t[2])}</b><small>${rangeText(t)}</small>${tag}</span><div class="bar" aria-hidden="true"><i style="width:${Math.round((n / top) * 100)}%"></i></div><span class="n">${fmt(n)}<span class="sr"> ${n === 1 ? 'escape' : 'escapes'}</span></span></li>`;
+  }).join('');
+  let line = '';
+  if (mark >= 0 && !S.escaped) {
+    const n = Number(st.tiers[mark]) || 0;
+    line = n ? `${fmt(n)} ${n === 1 ? 'member' : 'members'} escaped as ${esc(TITLES[mark][2])}, the title you hold now. The door works from every rung.`
+      : `Nobody has escaped as ${esc(TITLES[mark][2])} yet. The first one gets to brag.`;
+  }
+  return `<div class="block esc-stats" role="group" aria-labelledby="escstats-h">
+    <p class="hint"><b id="escstats-h">${fmt(st.total)} ${st.total === 1 ? 'escape' : 'escapes'} on the wall.</b>${st.median == null ? '' : st.total === 1 ? ` It took ${fmt(st.median)} ${st.median === 1 ? 'day' : 'days'} in the queue.` : ` Half of them took ${fmt(st.median)} ${st.median === 1 ? 'day' : 'days'} or fewer.`}</p>
+    <h3>Escaped while holding</h3>
+    <ul class="esc-tiers">${items}</ul>
+    ${line ? `<p class="hint">${line}</p>` : ''}
+  </div>`;
+}
 function boardsHTML() {
   if (S.calm) return calmBox('Leaderboards');
   const tabs = [['legends', 'Legends'], ['escapees', 'Escapees'], ['grind', 'Grind']];
@@ -839,9 +864,9 @@ function boardsHTML() {
   else if (UI.board === 'escapees') {
     const rows = box.data.rows;
     body = rows.length
-      ? `<ol class="board">${rows.map(r => rowHTML('#' + fmt(r.no), r.nick, '<span class="pill esc">Escapee</span>', `<span class="right"><span class="led ok">${pad(r.days)}</span><small>${esc(whenText(r.day))}</small></span>`, r.me, false)).join('')}</ol>`
+      ? escStatsHTML(box.data.stats) + `<ol class="board">${rows.map(r => rowHTML('#' + fmt(r.no), r.nick, `<span class="pill esc">Escaped as ${esc(titleFor(r.days))}</span>`, `<span class="right"><span class="led ok">${pad(r.days)}</span><small>${esc(whenText(r.day))}</small></span>`, r.me, false)).join('')}</ol>`
       : emptyBox('No escapes yet. The first member to land a job gets the party started.');
-    body += '<p class="note">Days in the queue before escaping. Every escape is a party for everyone.</p>';
+    body += '<p class="note">Days in the queue before escaping, and the title held on the way out. Every escape is a party for everyone.</p>';
   } else if (UI.board === 'grind') {
     const {rows, me} = box.data;
     const right = (moves, streak) => `<span class="right"><span class="led">${pad(moves, 3)}</span><small>${streak}-day streak</small></span>`;

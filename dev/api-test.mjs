@@ -538,6 +538,7 @@ await test('escaping posts to the wall, and congratulations count as cheers', as
   assert.equal((await alice.get('/me')).data.me.cheers, 2);
   const wall = (await bob.get('/boards/escapees')).data.rows;
   assert.deepEqual(wall.map(w => [w.no, w.nick, w.days, w.me]), [[1, 'Alice_1', 30, false]]);
+  assert.deepEqual((await bob.get('/boards/escapees')).data.stats, { total: 1, median: 30, tiers: [1, 0, 0, 0, 0] });
   assert.ok(!(await bob.get('/boards/legends')).data.rows.some(x => x.nick === 'Alice_1'), 'escapees leave Legends');
   assert.equal((await alice.post('/escape', { role: '', wall: true })).status, 409);
 });
@@ -556,6 +557,25 @@ await test('a private escape stays off the wall and the feed', async () => {
   assert.equal(me.escapeWall, false);
   assert.ok(!(await bob.get('/boards/escapees')).data.rows.some(w => w.nick === 'Dave_4'));
   assert.equal(count("SELECT COUNT(*) AS n FROM posts WHERE kind = 'escape'"), 1);
+});
+
+await test('escape stats count the whole wall by title, with the median wait', async () => {
+  assert.equal((await bob.get('/boards/escapees')).data.stats.total, 1, 'private escapes stay out of the stats');
+  const aliceId = db.query("SELECT id FROM users WHERE nick = 'Alice_1'")[0].id;
+  // Extra wall rows straight into the table, on both sides of each title boundary.
+  for (const d of [31, 90, 91, 365, 366, 400]) {
+    await db.prepare("INSERT INTO escapes (user_id, days, role, wall, day, created_at) VALUES (?1, ?2, '', 1, ?3, 0)").bind(aliceId, d, TODAY).run();
+  }
+  const r = await bob.get('/boards/escapees');
+  assert.equal(r.status, 200);
+  // days 30, 31, 90, 91, 365, 366, 400: seven escapes, median 91
+  assert.deepEqual(r.data.stats, { total: 7, median: 91, tiers: [1, 2, 1, 1, 2] });
+  assert.equal(r.data.rows.length, 7);
+  await db.prepare("DELETE FROM escapes WHERE id = (SELECT MAX(id) FROM escapes WHERE wall = 1)").run();
+  // even count: 30, 31, 90, 91, 365, 366 -> (90 + 91) / 2 rounds to 91
+  assert.deepEqual((await bob.get('/boards/escapees')).data.stats, { total: 6, median: 91, tiers: [1, 2, 1, 1, 1] });
+  await db.prepare('DELETE FROM escapes WHERE wall = 1 AND id > 2').run();
+  assert.deepEqual((await alice.get('/boards/escapees')).data.stats, { total: 1, median: 30, tiers: [1, 0, 0, 0, 0] });
 });
 
 await test('back in the queue keeps the escapee number', async () => {

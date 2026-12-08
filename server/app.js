@@ -16,7 +16,7 @@
 //   DELETE /api/moves                     undo one of today's moves {kind}
 //   POST   /api/escape                    landed a job     {role, wall}
 //   POST   /api/back                      back in the queue
-//   GET    /api/boards/legends|grind|escapees
+//   GET    /api/boards/legends|grind|escapees   (escapees also carries stats: {total, median, tiers})
 //   GET    /api/posts?cat=&before=&mine=1 the feed, newest first (mine=1: only the member's own posts)
 //   POST   /api/posts                     new post         {cat, text, anon} or {kind: 'hiring', role}
 //   DELETE /api/posts/:id                 own post, or any post for admins
@@ -39,7 +39,7 @@ import {
   HttpError, fail, json, isYmd, addDays, diffDays, weekStart, localToday, oneLine, postText, flag,
   NICK_PATTERN, readNick, nickKeyOf, RESERVED_NICKS,
   INDUSTRIES, COUNTRIES, CATEGORIES, MOVES, MOODS, REACTIONS, CLAIMABLE_BADGES, UNICORN_ADS,
-  DECODER_PHRASES, DECODER_START, DECODER_OPTIONS
+  DECODER_PHRASES, DECODER_START, DECODER_OPTIONS, TITLE_DAYS
 } from './util.js';
 
 const MINUTE = 60000;
@@ -667,11 +667,33 @@ async function board(ctx) {
     };
   }
 
-  const list = await db.prepare(
-    `SELECT e.id, e.days, e.day, e.user_id, u.nick FROM escapes e JOIN users u ON u.id = e.user_id
-     WHERE e.wall = 1 ORDER BY e.id DESC LIMIT ${BOARD_SIZE}`
-  ).all();
-  return { rows: list.results.map(r => ({ no: r.id, nick: r.nick, days: r.days, day: r.day, me: r.user_id === user.id })) };
+  const tierSums = TITLE_DAYS.map((last, i) =>
+    `SUM(CASE WHEN e.days > ${i ? TITLE_DAYS[i - 1] : -1} AND e.days <= ${last} THEN 1 ELSE 0 END) AS t${i}`).join(', ');
+  const [list, sums] = await db.batch([
+    db.prepare(
+      `SELECT e.id, e.days, e.day, e.user_id, u.nick FROM escapes e JOIN users u ON u.id = e.user_id
+       WHERE e.wall = 1 ORDER BY e.id DESC LIMIT ${BOARD_SIZE}`
+    ),
+    db.prepare(`SELECT COUNT(*) AS total, ${tierSums} FROM escapes e JOIN users u ON u.id = e.user_id WHERE e.wall = 1`)
+  ]);
+  // Escape stats count every escape on the wall, not only the latest page: how many, the median
+  // wait, and how many escaped while holding each queue title. Private escapes stay out.
+  const s = sums.results[0] || {};
+  const total = Number(s.total) || 0;
+  const tiers = TITLE_DAYS.map((_, i) => Number(s['t' + i]) || 0);
+  tiers.push(total - tiers.reduce((a, n) => a + n, 0));
+  let median = null;
+  if (total) {
+    const mid = await db.prepare(
+      `SELECT e.days FROM escapes e JOIN users u ON u.id = e.user_id WHERE e.wall = 1 ORDER BY e.days LIMIT 2 OFFSET ${Math.floor((total - 1) / 2)}`
+    ).all();
+    const d = mid.results.map(r => r.days);
+    median = total % 2 || d.length < 2 ? d[0] : Math.round((d[0] + d[1]) / 2);
+  }
+  return {
+    rows: list.results.map(r => ({ no: r.id, nick: r.nick, days: r.days, day: r.day, me: r.user_id === user.id })),
+    stats: { total, median, tiers }
+  };
 }
 
 /* The feed */

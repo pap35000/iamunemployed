@@ -99,6 +99,8 @@ export const MOODS = ['awful', 'low', 'meh', 'okay', 'good'];
 export const REACTIONS = { post: ['same', 'hug', 'haha'], escape: ['congrats', 'hug'], hiring: ['useful', 'congrats'] };
 export const CLAIMABLE_BADGES = ['boss', 'speedrun', 'exposure'];
 export const UNICORN_ADS = 3;
+// The last day of each queue title but the top one (TITLES in app.js holds the names).
+export const TITLE_DAYS = [30, 90, 180, 365];
 // The Daily Decoder: how many phrases the app has (keep in step with DECODER in site/app/app.js),
 // the day the first one was shown, and how many meanings each phrase offers.
 export const DECODER_PHRASES = 40;

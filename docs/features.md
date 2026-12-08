@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-08: Escape stats. Members can see on the Escapees board how many members escaped, the median wait, and how many escaped while holding each queue title, with their own title marked, and each wall row now shows the title its member escaped as.
 - 2026-12-07: Decoder Ring badge. Members can earn a new Decoder Ring badge by playing the Daily Decoder 7 days in a row, see how many days are left under today's phrase, and follow its progress on the Me tab.
 - 2026-12-06: Title ladder. Members can open the whole title ladder on the Legends board to see every queue title, the ones they already earned and when, where they are now, and the date each next title arrives.
 - 2026-12-05: Busiest-day chase. Members see under today's moves on the Queue tab how many more moves beat their busiest day, and get a note in the move toast the moment they set a new busiest day or most applications in one day.
@@ -36,7 +37,6 @@ One new member-visible feature ships at a time. Newest first.
 
 - Goal streak: weeks in a row with the application goal met, plus a badge.
 - Share card for reaching the weekly goal (hidden in calm mode).
-- Show the title a member escaped with on the Escapees wall.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - Highlight which of my posts got the new reactions in the Mine filter.
 - Undo for a mood check-in logged by mistake.
