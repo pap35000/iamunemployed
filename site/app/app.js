@@ -982,7 +982,8 @@ function decoderHTML() {
       <p class="decoder-ad">“${esc(d.ad)}”</p>
       <p class="decoder-verdict" tabindex="-1" data-k="decoder-result"><strong>${mine === d.real ? 'Decoded.' : 'Not quite.'}</strong> It means “${esc(d.options[d.real])}”. ${esc(d.line)}</p>
       <ul class="decoder-split" aria-label="How members answered today">${rows}</ul>
-      <p class="note">${fmt(total)} ${total === 1 ? 'member has' : 'members have'} decoded today. New phrase tomorrow.</p>`;
+      <p class="note">${fmt(total)} ${total === 1 ? 'member has' : 'members have'} decoded today. New phrase tomorrow.</p>
+      <button class="btn ghost small decoder-share" data-action="open-decoder-share" data-k="open-decoder-share">Make a card</button>`;
   }
   return `<h2 id="decoder-h">Daily Decoder</h2>
   <p class="hint">One job-ad phrase a day. Pick what it really means. Right or wrong, playing keeps your streak.</p>
@@ -1273,6 +1274,25 @@ function bingoCaption() {
   const line = winningLines()[0] || [];
   const items = line.map(i => S.bingo.order[i]).filter(pi => pi !== FREE).map(pi => PHRASES[pi].replace(/­/g, ''));
   return `BINGO! Rejection Bingo, ${month} edition: ${items.join(' / ')}. #iAmUnemployed`;
+}
+// The Daily Decoder card and caption, for after today's pick. They show the phrase and its real meaning.
+function decoderToday() {
+  const data = DATA.decoder && DATA.decoder.data;
+  if (!data || data.mine === null) return null;
+  return {data, d: DECODER[((Number(data.phrase) || 0) % DECODER.length + DECODER.length) % DECODER.length]};
+}
+function renderDecoderCard() {
+  const t = decoderToday();
+  if (!t) return false;
+  const {data, d} = t;
+  const date = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}).toUpperCase();
+  $('#decoder-card').innerHTML = `<div class="meme-card decoder-card"><span class="top">${esc(`DAILY DECODER · ${date}`)}</span><span class="big">“${esc(d.ad)}”<span class="means">really means: ${esc(d.options[d.real])}</span></span><span class="sub">${esc(d.line)}</span><span class="foot"><span>${esc(`Decoder streak · ${dayCount(data.streak)}`)}</span><span>#iAmUnemployed</span></span></div>`;
+  return true;
+}
+function decoderCaption() {
+  const t = decoderToday();
+  if (!t) return '';
+  return `Job-ad decoder: “${t.d.ad}” really means “${t.d.options[t.d.real]}”. ${t.d.line} #iAmUnemployed #jobaddecoder`;
 }
 const escapeCaption = () => `I’m out. ${S.escapedDays} days in the queue, ${S.totals.applied} applications, ${S.totals.interview} interviews. Escapee #${fmt(S.escapeNo)}. #iAmUnemployed #iescaped`;
 
@@ -1690,6 +1710,8 @@ const A = {
       if (result && UI.tab === 'fun') result.focus({preventScroll: true});
     });
   },
+  'open-decoder-share'() { if (!S.calm && renderDecoderCard()) openOv('ov-decoder-share'); },
+  'copy-decoder'() { const c = decoderCaption(); if (c) copyText(c); },
   'decoder-retry'() { loadDecoder(true); render(); },
   cell(el) {
     const i = Number(el.dataset.cell), m = S.bingo.marks;

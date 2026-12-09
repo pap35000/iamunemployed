@@ -266,6 +266,11 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .decoder-opt{font-weight:600;font-size:14px}
 .decoder-ring{border-top:1px dashed var(--line);padding-top:10px}
 .decoder-split .real .bar i{background:var(--escape)}
+.decoder-share{align-self:flex-start}
+.decoder-card{aspect-ratio:auto;min-height:300px}
+.decoder-card .big{display:flex;flex-direction:column;gap:8px;font-size:20px}
+.decoder-card .means{font:800 17px/1.25 var(--f-body);border-left:3px solid var(--ticket);padding-left:8px}
+.decoder-card .sub{font-size:13px;line-height:1.4;opacity:.85}
 .votes{width:100%;display:flex;flex-direction:column;gap:5px}
 .votes span{font-size:12.5px;color:var(--muted)}
 .ad.voted .bar i{background:var(--escape)}

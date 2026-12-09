@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-09: Decoder share card. Members who played today's Daily Decoder can tap Make a card to get a shareable card with the job-ad phrase, its real meaning and their Decoder streak, and copy a caption to post with it.
 - 2026-12-08: Escape stats. Members can see on the Escapees board how many members escaped, the median wait, and how many escaped while holding each queue title, with their own title marked, and each wall row now shows the title its member escaped as.
 - 2026-12-07: Decoder Ring badge. Members can earn a new Decoder Ring badge by playing the Daily Decoder 7 days in a row, see how many days are left under today's phrase, and follow its progress on the Me tab.
 - 2026-12-06: Title ladder. Members can open the whole title ladder on the Legends board to see every queue title, the ones they already earned and when, where they are now, and the date each next title arrives.
@@ -44,4 +45,4 @@ One new member-visible feature ships at a time. Newest first.
 - Count Rejection Bingo lines won across months on the Me tab.
 - A matching chase line for the busiest week, on the This week vs last week card.
 - Show the Decoder Ring progress in the Streaks card on the Me tab.
-- A share card for today's Decoder phrase and its real meaning (hidden in calm mode).
+- A Decoder history on the Me tab: phrases played and how many decoded right.

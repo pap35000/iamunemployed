@@ -54,6 +54,16 @@
       </div>
     </div>
 
+    <!-- Daily Decoder share sheet -->
+    <div class="overlay" id="ov-decoder-share" hidden>
+      <div class="sheet gx" role="dialog" aria-modal="true" aria-labelledby="decoder-share-h">
+        <div class="sheet-head"><h2 id="decoder-share-h">Today’s decoding</h2><button class="x" type="button" data-action="close" aria-label="Close">×</button></div>
+        <div id="decoder-card"></div>
+        <button class="btn small wide" type="button" data-action="copy-decoder">Copy caption</button>
+        <p class="hint">Take a screenshot of the card and paste the caption with it. Fair warning: it gives away today’s answer.</p>
+      </div>
+    </div>
+
     <!-- streak milestone -->
     <div class="overlay" id="ov-streak" hidden>
       <div class="sheet gx" role="dialog" aria-modal="true" aria-labelledby="streak-h" aria-describedby="streak-msg streak-next streak-also">
