@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-10: New reactions on my posts. Members who open the Mine chip in the Feed see which of their posts got new reactions from other members since they last looked there, with a +N new tag and the kinds of reactions on each post.
 - 2026-12-09: Decoder share card. Members who played today's Daily Decoder can tap Make a card to get a shareable card with the job-ad phrase, its real meaning and their Decoder streak, and copy a caption to post with it.
 - 2026-12-08: Escape stats. Members can see on the Escapees board how many members escaped, the median wait, and how many escaped while holding each queue title, with their own title marked, and each wall row now shows the title its member escaped as.
 - 2026-12-07: Decoder Ring badge. Members can earn a new Decoder Ring badge by playing the Daily Decoder 7 days in a row, see how many days are left under today's phrase, and follow its progress on the Me tab.
@@ -39,7 +40,7 @@ One new member-visible feature ships at a time. Newest first.
 - Goal streak: weeks in a row with the application goal met, plus a badge.
 - Share card for reaching the weekly goal (hidden in calm mode).
 - A small Record Breaker badge for beating a best streak of 7 days or more.
-- Highlight which of my posts got the new reactions in the Mine filter.
+- A Jump to my posts link in the new-support toast that opens the Mine chip.
 - Undo for a mood check-in logged by mistake.
 - Remember the last category a member posted in and suggest it next time.
 - Count Rejection Bingo lines won across months on the Me tab.

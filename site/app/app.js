@@ -180,7 +180,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, dayRecord: null, ladder: false};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -195,7 +195,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, ladder: false});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -906,20 +906,60 @@ function markFeedSeen(cat, posts) {
   if (top > before) try { localStorage.setItem(feedKey(), String(top)); } catch (e) { /* storage unavailable */ }
 }
 const isNewPost = p => !p.mine && UI.feedSince > 0 && p.id > UI.feedSince;
+/* reactions other members left on each of the member's own posts, remembered only in this browser,
+   so the Mine view can mark the posts that got new ones since the member last looked there */
+const MINE_KEY = 'iamunemployed-mine-seen:';
+const MINE_KEEP = 200; // own posts remembered per device, newest first
+const mineKey = () => MINE_KEY + S.nick.toLowerCase();
+function forgetMineSeen() { try { localStorage.removeItem(mineKey()); } catch (e) { /* storage unavailable */ } }
+// The member's own reaction on their own post does not count as support.
+const othersOn = p => Object.fromEntries(RECEIVED_ORDER
+  .map(k => [k, Math.max(0, (Number((p.r || {})[k]) || 0) - ((p.my || {})[k] ? 1 : 0))]).filter(([, n]) => n > 0));
+// The first time a post shows in Mine during a visit fixes its New mark until the next visit
+// (UI.mineGain: post id -> new reactions by kind, or null). A post older than everything this
+// device remembers has nothing to compare with, so it gets no mark.
+function markMineSeen(posts) {
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(mineKey()) || 'null'); } catch (e) { seen = null; }
+  const ok = seen && typeof seen === 'object' && Number.isSafeInteger(seen.top) && seen.posts && typeof seen.posts === 'object';
+  if (!ok) seen = {top: 0, posts: {}};
+  if (!UI.mineGain) UI.mineGain = {first: !ok, posts: {}};
+  for (const p of posts) {
+    const id = Number(p.id);
+    if (!p.mine || !Number.isSafeInteger(id)) continue;
+    const now = othersOn(p);
+    if (!(id in UI.mineGain.posts)) {
+      const was = seen.posts[id];
+      const before = was && typeof was === 'object' ? was : ok && id > seen.top ? {} : null;
+      const gain = {};
+      if (before) for (const k of RECEIVED_ORDER) { const d = (now[k] || 0) - (Number(before[k]) || 0); if (d > 0) gain[k] = d; }
+      UI.mineGain.posts[id] = Object.keys(gain).length ? gain : null;
+    }
+    seen.posts[id] = now;
+    seen.top = Math.max(seen.top, id);
+  }
+  const keep = Object.keys(seen.posts).map(Number).filter(Number.isSafeInteger).sort((a, b) => b - a).slice(0, MINE_KEEP);
+  try { localStorage.setItem(mineKey(), JSON.stringify({top: seen.top, posts: Object.fromEntries(keep.map(id => [id, seen.posts[id]]))})); }
+  catch (e) { /* storage unavailable */ }
+}
+const mineGainOf = p => (p.mine && UI.mineGain && UI.mineGain.posts[p.id]) || null;
 function postHTML(p) {
   const nick = p.anon ? 'Anonymous' : p.nick;
   // Anonymous posts come without a day count, so nobody can match them to the boards.
   const pill = p.anon ? '' : p.escapee ? '<span class="pill esc">Escapee</span>' : `<span class="pill joke">${titleFor(p.days)}</span>`;
-  const tag = (p.kind === 'hiring' ? '<span class="tag">Referral</span>' : '') + (isNewPost(p) ? ' <span class="tag new">New</span>' : '');
+  const gain = mineGainOf(p);
+  const tag = (p.kind === 'hiring' ? '<span class="tag">Referral</span>' : '') + (isNewPost(p) ? ' <span class="tag new">New</span>' : '')
+    + (gain ? ` <span class="tag new">+${fmt(supportCount(gain))} new</span>` : '');
   const when = p.anon ? '' : `${p.escapee ? `Escaped after ${p.days} days` : `Day ${p.days}`} · `;
   const sub = `${when}${esc(p.cat)} · ${ago(p.ts)}`;
   const tools = (p.mine ? '' : toolHTML(p, 'report', 'Report', 'Tap again to report'))
     + (p.canDelete ? toolHTML(p, 'del-post', p.mine ? 'Delete' : 'Remove', p.mine ? 'Tap again to delete' : 'Tap again to remove') : '');
   // tabindex -1: J and K move keyboard focus from post to post without adding Tab stops.
-  return `<article class="post ${p.kind === 'escape' ? 'escape' : ''}${isNewPost(p) ? ' fresh' : ''}" tabindex="-1" data-k="post-${p.id}">
+  return `<article class="post ${p.kind === 'escape' ? 'escape' : ''}${isNewPost(p) || gain ? ' fresh' : ''}" tabindex="-1" data-k="post-${p.id}">
     <header><span class="av ${p.anon ? 'x' : avClass(nick)}" aria-hidden="true">${p.anon ? '?' : esc(initials(nick))}</span>
       <div class="meta"><div class="name">${esc(nick)}${p.mine ? ' <span class="you">(you)</span>' : ''} ${pill} ${tag}</div><div class="sub">${sub}</div></div></header>
     <p>${esc(p.text)}</p>
+    ${gain ? `<p class="gain">New since your last look: ${esc(supportList(gain))}</p>` : ''}
     <div class="reacts">${(REACTS[p.kind] || REACTS.post).map((r, i) => reactHTML(p, r, i)).join('')}<span class="tools">${tools}</span></div>
   </article>`;
 }
@@ -930,6 +970,18 @@ const feedQuery = cat => cat === MINE ? {mine: '1'} : cat === 'All' ? {} : {cat}
 function catEmptyHTML(cat) {
   const g = CAT_GUIDE[cat];
   return `<div class="empty"><p class="hint"><b>Nothing in ${esc(cat)} yet.</b> ${g ? esc(g[0]) : 'Be the first to post.'}</p><button class="btn ghost small" data-action="open-compose" data-cat="${esc(cat)}" data-k="cat-compose">Post in ${esc(cat)}</button></div>`;
+}
+// Above the member's own posts: how many got new reactions since the last look, and what kind.
+function mineGainHTML(posts) {
+  const g = UI.mineGain;
+  if (!g) return '';
+  const got = posts.map(mineGainOf).filter(Boolean);
+  if (!got.length) {
+    return g.first ? '<p class="note">From your next visit, posts that got new reactions from other members are marked here.</p>' : '';
+  }
+  const sum = {};
+  for (const x of got) for (const k in x) sum[k] = (sum[k] || 0) + x[k];
+  return `<p class="hint new-since" data-k="mine-gain"><b>${fmt(got.length)} of your posts</b> got new reactions since your last look: ${esc(supportList(sum))}. Marked below.${S.calm ? '' : ' Better feedback than any application portal.'}</p>`;
 }
 function feedHTML() {
   if (S.calm && UI.cat === 'Memes') UI.cat = 'All';
@@ -946,7 +998,7 @@ function feedHTML() {
     const cut = fresh ? posts.findIndex(p => p.id <= UI.feedSince) : -1;
     const list = posts.map((p, i) => (i === cut && i > 0 ? `<div class="caught-up" role="separator" aria-label="You’re caught up. Older posts below." data-k="caught-up"><span>You’re caught up · older posts</span></div>` : '') + postHTML(p)).join('');
     body = posts.length
-      ? (mine ? `<p class="hint">${posts.length}${f.more ? '+' : ''} ${posts.length === 1 && !f.more ? 'post' : 'posts'} from you. Anonymous ones are marked as yours only on your screen.</p>`
+      ? (mine ? `<p class="hint">${posts.length}${f.more ? '+' : ''} ${posts.length === 1 && !f.more ? 'post' : 'posts'} from you. Anonymous ones are marked as yours only on your screen.</p>${mineGainHTML(posts)}`
         : fresh ? `<p class="hint new-since" data-k="new-since"><b>${fresh}${f.more && cut < 0 ? '+' : ''} new</b> since your last look, marked New.${cut > 0 ? ' A line shows where you left off.' : ''}</p>` : '') + list
       : mine
         ? `<div class="empty"><p class="hint">You haven’t posted yet. Everything you share, anonymous posts included, collects here so you can find it again.</p><button class="btn ghost small" data-action="open-compose" data-k="mine-compose">Write your first post</button></div>`
@@ -1169,7 +1221,7 @@ function loadFeed(force) {
   const q = new URLSearchParams(feedQuery(cat)).toString();
   api('/posts' + (q ? '?' + q : '')).then(r => {
     if (data.feedSeq === seq) data.feed = {cat, posts: r.posts, more: r.more, at: Date.now()};
-    if (data === DATA && S) markFeedSeen(cat, r.posts);
+    if (data === DATA && S) { markFeedSeen(cat, r.posts); if (cat === MINE) markMineSeen(r.posts); }
   }, err => {
     if (data.feedSeq === seq) data.feed = {cat, posts: data.feed.posts, more: data.feed.more, error: err.message, at: Date.now()};
   }).then(() => { if (S && UI.tab === 'feed') render(); });
@@ -1517,6 +1569,7 @@ function onDelete(form) {
     forgetSupportSeen();
     forgetClimb();
     forgetFeedSeen();
+    forgetMineSeen();
     closeAll();
     forget();
     showPane('ob-1');
@@ -1629,7 +1682,11 @@ const A = {
     if (!f || !f.posts || !f.more || f.loadingMore || !f.posts.length) return;
     f.loadingMore = true; render();
     const q = new URLSearchParams({...feedQuery(f.cat), before: String(f.posts[f.posts.length - 1].id)});
-    return api('/posts?' + q).then(r => { f.posts = f.posts.concat(r.posts.filter(p => !f.posts.some(x => x.id === p.id))); f.more = r.more; })
+    const data = DATA;
+    return api('/posts?' + q).then(r => {
+      f.posts = f.posts.concat(r.posts.filter(p => !f.posts.some(x => x.id === p.id))); f.more = r.more;
+      if (data === DATA && S && f.cat === MINE) markMineSeen(r.posts);
+    })
       .finally(() => { f.loadingMore = false; if (UI.tab === 'feed') render(); });
   },
   'open-keys'() { openOv('ov-keys'); },
