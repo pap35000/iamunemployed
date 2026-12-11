@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-11: Decoder history. Members can see on the Me tab every Daily Decoder phrase they played, newest first, whether they decoded it right and what it really meant, with totals for phrases played, decoded right and their best Decoder streak.
 - 2026-12-10: New reactions on my posts. Members who open the Mine chip in the Feed see which of their posts got new reactions from other members since they last looked there, with a +N new tag and the kinds of reactions on each post.
 - 2026-12-09: Decoder share card. Members who played today's Daily Decoder can tap Make a card to get a shareable card with the job-ad phrase, its real meaning and their Decoder streak, and copy a caption to post with it.
 - 2026-12-08: Escape stats. Members can see on the Escapees board how many members escaped, the median wait, and how many escaped while holding each queue title, with their own title marked, and each wall row now shows the title its member escaped as.
@@ -46,4 +47,4 @@ One new member-visible feature ships at a time. Newest first.
 - Count Rejection Bingo lines won across months on the Me tab.
 - A matching chase line for the busiest week, on the This week vs last week card.
 - Show the Decoder Ring progress in the Streaks card on the Me tab.
-- A Decoder history on the Me tab: phrases played and how many decoded right.
+- Tap a phrase in the Decoder history to see how other members answered that day.

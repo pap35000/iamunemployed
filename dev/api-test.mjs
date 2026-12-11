@@ -634,6 +634,9 @@ await test('Daily Decoder: one answer per member per day', async () => {
   for (const pick of [3, -1, '1', 1.5, null]) assert.equal((await carol.post('/decoder', { pick })).status, 400, String(pick));
   assert.equal((await carol.post('/decoder', {})).status, 400);
   assert.equal((await new Member().get('/decoder')).status, 401);
+  r = await bob.get('/decoder');
+  assert.equal(r.data.played, 1);
+  assert.deepEqual(r.data.history, [{ day: TODAY, phrase: r.data.phrase, pick: 1 }], 'only Bob’s own answer, not Carol’s');
 });
 
 await test('Daily Decoder streak counts days played', async () => {
@@ -661,6 +664,16 @@ await test('Daily Decoder streak counts days played', async () => {
   assert.equal(r.data.streak, 1);
   assert.equal(r.data.best, 3, 'the best run is kept');
   assert.equal((await dan.get('/me')).data.me.decoderBest, 3, 'the Me payload carries the best Decoder run');
+  assert.equal(r.data.played, 4);
+  assert.deepEqual(r.data.history.map(h => [h.day, h.pick]), [
+    [ymd(START + 2 * DAY), 2], [ymd(START - DAY), 0], [ymd(START - 2 * DAY), 2], [ymd(START - 3 * DAY), 0]
+  ], 'own answers, newest first');
+  assert.equal(r.data.history[0].phrase, r.data.phrase, 'each answer carries the phrase of its day');
+  for (const h of r.data.history) {
+    assert.ok(Number.isInteger(h.phrase) && h.phrase >= 0 && h.phrase < 40);
+    assert.deepEqual(Object.keys(h).sort(), ['day', 'phrase', 'pick'], 'nothing but the day, phrase and pick');
+  }
+  assert.equal(new Set(r.data.history.map(h => h.phrase)).size, 4, 'different days, different phrases');
 });
 
 await test('Decoder Ring: the best Decoder run reaches the Me payload', async () => {

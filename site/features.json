@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-11", "area": "me", "name": "Decoder history", "text": "See every Daily Decoder phrase you played on the Me tab, whether you decoded it right, what it really meant, and your totals."},
     {"date": "2026-12-10", "area": "feed", "name": "New reactions on my posts", "text": "Tap Mine in the Feed to see which of your posts got new reactions since you last looked, and what kind."},
     {"date": "2026-12-09", "area": "fun", "name": "Decoder share card", "text": "After today's Daily Decoder, tap Make a card for a card with the phrase, what it really means and your streak, plus a caption to copy."},
     {"date": "2026-12-08", "area": "boards", "name": "Escape stats", "text": "See how many members escaped, how long half of them waited, and how many left holding each title, yours included, on the Escapees board."},

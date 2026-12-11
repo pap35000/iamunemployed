@@ -180,7 +180,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -195,7 +195,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -608,6 +608,50 @@ function moodStripHTML() {
   const sel = UI.moodDay ? moodDayHTML(UI.moodDay, MOODS.find(([k]) => k === byDay.get(UI.moodDay))) : '';
   return `<h3 id="mood-h">Your last ${MOOD_DAYS} days</h3>
   <div class="block mood-strip"><ol aria-labelledby="mood-h">${cells.join('')}</ol><div id="mood-day-box" aria-live="polite">${sel}</div><p class="hint">${esc(hint)}</p></div>`;
+}
+
+/* the member's own Daily Decoder answers on the Me tab, private, and hidden with the games in calm mode */
+const DECODER_RECENT = 7; // answers shown before Show all
+const decoderAt = i => DECODER[((Number(i) || 0) % DECODER.length + DECODER.length) % DECODER.length];
+function decoderHistoryHTML() {
+  if (S.calm) return '';
+  const box = DATA.decoder;
+  const head = '<h3 id="dhist-h">Decoder history</h3>';
+  if (!box || !box.data) return head + (box && box.error ? errorBox(box.error, 'decoder-retry') : loadingLine);
+  const data = box.data, hist = Array.isArray(data.history) ? data.history : [];
+  const played = Math.max(Number(data.played) || 0, hist.length);
+  const playBtn = '<button class="btn ghost small" data-action="tab" data-tab="fun" data-k="dhist-play">Play today’s Decoder</button>';
+  if (!played) {
+    return `${head}<div class="block decoder-history"><p class="hint">Play the Daily Decoder on the Fun tab and every job-ad phrase you decode will collect here, with what it really meant. Only you see this.</p>${playBtn}</div>`;
+  }
+  const right = hist.filter(h => h.pick === decoderAt(h.phrase).real).length;
+  const shown = UI.decoderAll ? hist : hist.slice(0, DECODER_RECENT);
+  const items = shown.map(h => {
+    const d = decoderAt(h.phrase), ok = h.pick === d.real;
+    const when = h.day === S.today.date ? 'Today' : shortDay(h.day);
+    const said = ok
+      ? `Decoded: “${esc(d.options[d.real])}”.`
+      : `You picked “${esc(d.options[h.pick] || '–')}”. It means “${esc(d.options[d.real])}”.`;
+    return `<li class="${ok ? 'ok' : 'miss'}"><span class="mark" aria-hidden="true">${ok ? '✓' : '✗'}</span><div><p><b>“${esc(d.ad)}”</b> <span class="when">${esc(when)}</span></p><p class="hint"><span class="sr">${ok ? 'Right. ' : 'Not quite. '}</span>${said}</p></div></li>`;
+  }).join('');
+  const more = hist.length > DECODER_RECENT
+    ? `<button class="btn ghost small" data-action="decoder-all" data-k="decoder-all" aria-expanded="${UI.decoderAll}" aria-controls="dhist-list">${UI.decoderAll ? 'Show fewer' : `Show all ${fmt(hist.length)}`}</button>`
+    : '';
+  const scope = played > hist.length ? ` of your last ${fmt(hist.length)}` : '';
+  const pct = hist.length ? Math.round((right / hist.length) * 100) : 0;
+  const todayBtn = data.mine === null ? playBtn : '';
+  return `${head}
+  <div class="block decoder-history" role="group" aria-labelledby="dhist-h">
+    <div class="stats">
+      <div><b>${fmt(played)}</b><span>${played === 1 ? 'phrase' : 'phrases'} played</span></div>
+      <div><b>${fmt(right)}</b><span>decoded right${esc(scope)}</span></div>
+      <div><b>${fmt(data.best || 0)}</b><span>best Decoder streak</span></div>
+    </div>
+    <ol id="dhist-list" aria-label="Your Decoder answers, newest first">${items}</ol>
+    ${more}
+    <p class="hint">${data.mine === null ? 'Today’s phrase is still waiting on the Fun tab. ' : ''}Right or wrong, every day you play counts. Only you see this. <span class="joke">${pct >= 50 ? 'Fluent in job-ad. Put it on the CV.' : 'Job ads are hard to read. That’s on them.'}</span></p>
+    ${todayBtn}
+  </div>`;
 }
 
 /* this week so far next to last week, from the private 14-day history */
@@ -1125,6 +1169,7 @@ function meHTML() {
   ${supportHTML()}
   ${moodStripHTML()}
   ${weekCompareHTML()}
+  ${decoderHistoryHTML()}
   <h3>Badges</h3>
   <div class="badges">${badges}</div>
   <h3>Settings</h3>
@@ -1189,6 +1234,7 @@ function load(tab) {
   else if (tab === 'feed') loadFeed();
   else if (tab === 'fun' && !S.calm) { loadDecoder(); loadUnicorn(); }
   else if ((tab === 'home' || tab === 'me') && Date.now() - meAt > 60000) refreshMe();
+  if (tab === 'me' && !S.calm) loadDecoder();
 }
 async function fetchInto(holder, key, path, stillShown) {
   const box = holder[key];
@@ -1204,7 +1250,7 @@ function loadBoard(kind, force) {
 }
 function loadDecoder(force) {
   if (force) DATA.decoder = null;
-  return fetchInto(DATA, 'decoder', '/decoder', () => UI.tab === 'fun');
+  return fetchInto(DATA, 'decoder', '/decoder', () => UI.tab === 'fun' || UI.tab === 'me');
 }
 function loadUnicorn(force) {
   if (force) DATA.unicorn = null;
@@ -1770,6 +1816,7 @@ const A = {
   'open-decoder-share'() { if (!S.calm && renderDecoderCard()) openOv('ov-decoder-share'); },
   'copy-decoder'() { const c = decoderCaption(); if (c) copyText(c); },
   'decoder-retry'() { loadDecoder(true); render(); },
+  'decoder-all'() { UI.decoderAll = !UI.decoderAll; render(); },
   cell(el) {
     const i = Number(el.dataset.cell), m = S.bingo.marks;
     const before = winningLines().length, closeBefore = bingoReach().closest;

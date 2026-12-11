@@ -24,7 +24,7 @@
 //   POST   /api/posts/:id/report
 //   GET    /api/unicorn                   this week's Unicorn of the Week votes
 //   POST   /api/unicorn                   vote             {ad}
-//   GET    /api/decoder                   today's Daily Decoder phrase, answers and the member's streak
+//   GET    /api/decoder                   today's Daily Decoder phrase, answers, the member's streak and own history
 //   POST   /api/decoder                   answer           {pick}
 //
 // Requests that change something must be JSON sent from this same site. Together with
@@ -880,6 +880,12 @@ function decoderRuns(rows, today) {
   return { streak: prev && diffDays(prev, today) <= 1 ? run : 0, best };
 }
 
+const DECODER_HISTORY = 366; // most recent answers sent back to the member
+function decoderPhrase(day) {
+  const n = DECODER_PHRASES;
+  return ((diffDays(DECODER_START, day) % n) + n) % n;
+}
+
 async function decoderState(ctx) {
   const { db, user, today } = ctx;
   const [all, mine] = await db.batch([
@@ -890,14 +896,16 @@ async function decoderState(ctx) {
   for (const x of all.results) if (x.pick >= 0 && x.pick < DECODER_OPTIONS) counts[x.pick] = x.n;
   const { streak, best } = decoderRuns(mine.results, today);
   const last = mine.results[mine.results.length - 1];
-  const n = DECODER_PHRASES;
   return {
     day: today,
-    phrase: ((diffDays(DECODER_START, today) % n) + n) % n,
+    phrase: decoderPhrase(today),
     counts,
     mine: last && last.day === today ? last.pick : null,
     streak,
-    best
+    best,
+    // The member's own answers, newest first, for the Decoder history on the Me tab. Only ever their own.
+    played: mine.results.length,
+    history: mine.results.slice(-DECODER_HISTORY).reverse().map(r => ({ day: r.day, phrase: decoderPhrase(r.day), pick: r.pick }))
   };
 }
 
