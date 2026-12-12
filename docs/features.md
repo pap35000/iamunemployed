@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-12: Goal week at a glance. Members with a weekly application goal see on the Queue tab how many applications they sent on each day of this week, Monday to Sunday, and about how many a day it takes to reach the goal in the days left.
 - 2026-12-11: Decoder history. Members can see on the Me tab every Daily Decoder phrase they played, newest first, whether they decoded it right and what it really meant, with totals for phrases played, decoded right and their best Decoder streak.
 - 2026-12-10: New reactions on my posts. Members who open the Mine chip in the Feed see which of their posts got new reactions from other members since they last looked there, with a +N new tag and the kinds of reactions on each post.
 - 2026-12-09: Decoder share card. Members who played today's Daily Decoder can tap Make a card to get a shareable card with the job-ad phrase, its real meaning and their Decoder streak, and copy a caption to post with it.
@@ -38,7 +39,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Ideas
 
-- Goal streak: weeks in a row with the application goal met, plus a badge.
+- Goal streak: weeks in a row with the application goal met, plus a badge (needs a stored goal per week).
 - Share card for reaching the weekly goal (hidden in calm mode).
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - A Jump to my posts link in the new-support toast that opens the Mine chip.

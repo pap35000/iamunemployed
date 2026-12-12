@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-12", "area": "queue", "name": "Goal week at a glance", "text": "Under your weekly application goal you can see how many applications you sent each day this week, and about how many a day gets you there."},
     {"date": "2026-12-11", "area": "me", "name": "Decoder history", "text": "See every Daily Decoder phrase you played on the Me tab, whether you decoded it right, what it really meant, and your totals."},
     {"date": "2026-12-10", "area": "feed", "name": "New reactions on my posts", "text": "Tap Mine in the Feed to see which of your posts got new reactions since you last looked, and what kind."},
     {"date": "2026-12-09", "area": "fun", "name": "Decoder share card", "text": "After today's Daily Decoder, tap Make a card for a card with the phrase, what it really means and your streak, plus a caption to copy."},

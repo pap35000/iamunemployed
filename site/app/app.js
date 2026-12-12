@@ -332,16 +332,38 @@ function goalHTML() {
   const done = n >= g, left = g - n, label = `${n} of ${g} ${g === 1 ? 'application' : 'applications'}`;
   const msg = done
     ? (n > g ? `Goal smashed: ${n - g} extra. The hiring process should take notes.` : 'Goal reached. Anything more this week is a bonus.')
-    : `${left} more to go. The count starts over on Monday.`;
+    : `${left} more to go. ${goalPace(left)}`;
   return `<div class="block">
     <h2>This week’s goal</h2>
     <div class="progress goal">
       <div class="bar${done ? ' done' : ''}" role="progressbar" aria-label="Weekly application goal" aria-valuemin="0" aria-valuemax="${g}" aria-valuenow="${Math.min(n, g)}" aria-valuetext="${label}"><i style="width:${Math.min(100, Math.round((n / g) * 100))}%"></i></div>
       <span>${label}</span>
     </div>
+    ${goalWeekHTML()}
     <p class="hint">${esc(msg)}</p>
     <button class="btn ghost small" data-action="goal-edit" data-k="goal-edit">Change goal</button>
   </div>`;
+}
+
+/* this week's applications day by day under the goal, and the pace still needed */
+function goalWeekHTML() {
+  const today = S.today.date, idx = (parseYmd(today).getDay() + 6) % 7, mon = addDays(today, -idx);
+  const per = {};
+  for (const m of S.moveDays || []) if (m.kind === 'applied' && m.day >= mon && m.day <= today) per[m.day] = (per[m.day] || 0) + m.n;
+  const cells = [];
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(mon, i), c = per[day] || 0, ahead = day > today;
+    const label = `${day === today ? 'Today' : parseYmd(day).toLocaleDateString('en-GB', {weekday: 'long'})}: ${ahead ? 'still ahead' : `${c} ${c === 1 ? 'application' : 'applications'}`}`;
+    cells.push(`<li class="${c ? 'on' : ''}${day === today ? ' today' : ''}${ahead ? ' ahead' : ''}" title="${esc(label)}"><span class="sr">${esc(label)}</span><b aria-hidden="true">${ahead ? '·' : c}</b><span class="d" aria-hidden="true">${esc(parseYmd(day).toLocaleDateString('en-GB', {weekday: 'narrow'}))}</span></li>`);
+  }
+  return `<h3 class="sr" id="goal-week-h">This week, day by day</h3>
+    <ol class="goal-week" aria-labelledby="goal-week-h">${cells.join('')}</ol>`;
+}
+function goalPace(left) {
+  const daysLeft = 7 - (parseYmd(S.today.date).getDay() + 6) % 7;
+  return daysLeft === 1
+    ? 'Today is the last day of this week’s count. Get there, or get a fresh start on Monday. Both are fine.'
+    : `${daysLeft} days left, today included: about ${Math.ceil(left / daysLeft)} a day gets you there. Rest days are allowed.`;
 }
 
 /* days since the last logged interview, on the Queue tab */
