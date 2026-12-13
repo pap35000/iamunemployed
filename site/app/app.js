@@ -180,7 +180,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all'};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -918,6 +918,29 @@ function escStatsHTML(st) {
     ${line ? `<p class="hint">${line}</p>` : ''}
   </div>`;
 }
+/* filters for the Escapees wall: every escape shown, the last 30 days, or the members who escaped
+   while holding the member's own title (worked out from the rows already loaded, nothing stored) */
+function escFilters(rows) {
+  const ti = S.escaped || S.startDate ? tierOf(days()) : -1;
+  const since = addDays(S.today.date, -29);
+  const list = [['all', 'All', () => true], ['recent', 'Last 30 days', r => /^\d{4}-\d{2}-\d{2}$/.test(String(r.day)) && r.day >= since]];
+  if (ti >= 0) list.push(['title', S.escaped ? 'Your exit title' : 'Your title', r => tierOf(r.days) === ti]);
+  return list.map(([k, label, keep]) => ({k, label, rows: rows.filter(keep)}));
+}
+function escWallHTML(rows, total) {
+  const fs = escFilters(rows);
+  const f = fs.find(x => x.k === UI.escFilter) || fs[0];
+  const chips = fs.map(x => `<button class="chip" data-action="esc-filter" data-f="${x.k}" data-k="esc-filter-${x.k}" aria-pressed="${f.k === x.k}">${esc(x.label)}<span class="n" aria-hidden="true">${fmt(x.rows.length)}</span><span class="sr">, ${fmt(x.rows.length)}</span></button>`).join('');
+  const n = f.rows.length, of = total > rows.length ? `the latest ${fmt(rows.length)}` : `all ${fmt(rows.length)}`;
+  const title = esc(TITLES[tierOf(days())][2]);
+  const line = f.k === 'all' ? '' : n
+    ? `Showing ${fmt(n)} of ${of} ${rows.length === 1 ? 'escape' : 'escapes'}: ${f.k === 'recent' ? 'the ones from the last 30 days' : `the members who left as ${title}, ${S.escaped ? 'like you did' : 'the title you hold now'}`}.`
+    : f.k === 'recent' ? 'No escapes in the last 30 days. Hiring season is clearly on a coffee break.'
+      : `Nobody on the wall escaped as ${title} yet. The first one gets to brag.`;
+  const list = n ? `<ol class="board">${f.rows.map(r => rowHTML('#' + fmt(r.no), r.nick, `<span class="pill esc">Escaped as ${esc(titleFor(r.days))}</span>`, `<span class="right"><span class="led ok">${pad(r.days)}</span><small>${esc(whenText(r.day))}</small></span>`, r.me, false)).join('')}</ol>` : '';
+  return `<div class="chips esc-filter" role="group" aria-label="Show escapes">${chips}</div>
+    <p class="hint" aria-live="polite" data-k="esc-filter-line">${line}</p>${list}`;
+}
 function boardsHTML() {
   if (S.calm) return calmBox('Leaderboards');
   const tabs = [['legends', 'Legends'], ['escapees', 'Escapees'], ['grind', 'Grind']];
@@ -930,7 +953,7 @@ function boardsHTML() {
   else if (UI.board === 'escapees') {
     const rows = box.data.rows;
     body = rows.length
-      ? escStatsHTML(box.data.stats) + `<ol class="board">${rows.map(r => rowHTML('#' + fmt(r.no), r.nick, `<span class="pill esc">Escaped as ${esc(titleFor(r.days))}</span>`, `<span class="right"><span class="led ok">${pad(r.days)}</span><small>${esc(whenText(r.day))}</small></span>`, r.me, false)).join('')}</ol>`
+      ? escStatsHTML(box.data.stats) + escWallHTML(rows, box.data.stats ? Number(box.data.stats.total) || 0 : rows.length)
       : emptyBox('No escapes yet. The first member to land a job gets the party started.');
     body += '<p class="note">Days in the queue before escaping, and the title held on the way out. Every escape is a party for everyone.</p>';
   } else if (UI.board === 'grind') {
@@ -1741,6 +1764,7 @@ const A = {
   'board-retry'() { loadBoard(UI.board, true); render(); },
   'climb-move'() { jumpToMoves(); },
   ladder() { UI.ladder = !UI.ladder; render(); },
+  'esc-filter'(el) { UI.escFilter = el.dataset.f; render(); },
   'join-board'() { return saveSettings({publicBoard: true}, () => `You’re on the boards as ${S.nick}.`); },
   cat(el) { UI.cat = el.dataset.cat; render(); },
   'my-posts'() { UI.cat = MINE; go('feed'); },

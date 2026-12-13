@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-13: Escapees wall filters. Members can filter the Escapees wall to all escapes, the last 30 days, or only the members who escaped while holding their own title, with a count on each chip.
 - 2026-12-12: Goal week at a glance. Members with a weekly application goal see on the Queue tab how many applications they sent on each day of this week, Monday to Sunday, and about how many a day it takes to reach the goal in the days left.
 - 2026-12-11: Decoder history. Members can see on the Me tab every Daily Decoder phrase they played, newest first, whether they decoded it right and what it really meant, with totals for phrases played, decoded right and their best Decoder streak.
 - 2026-12-10: New reactions on my posts. Members who open the Mine chip in the Feed see which of their posts got new reactions from other members since they last looked there, with a +N new tag and the kinds of reactions on each post.
@@ -49,3 +50,4 @@ One new member-visible feature ships at a time. Newest first.
 - A matching chase line for the busiest week, on the This week vs last week card.
 - Show the Decoder Ring progress in the Streaks card on the Me tab.
 - Tap a phrase in the Decoder history to see how other members answered that day.
+- Filter the Escapees wall by industry (needs the industry in the board response, opt-in only).
