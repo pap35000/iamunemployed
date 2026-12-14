@@ -17,7 +17,8 @@
 //   POST   /api/escape                    landed a job     {role, wall}
 //   POST   /api/back                      back in the queue
 //   GET    /api/boards/legends|grind|escapees   (escapees also carries stats: {total, median, tiers})
-//   GET    /api/posts?cat=&before=&mine=1 the feed, newest first (mine=1: only the member's own posts)
+//   GET    /api/posts?cat=&before=&mine=1&q= the feed, newest first (mine=1: only the member's own posts;
+//                                        q: only posts whose text holds these words, 2 to 40 characters)
 //   POST   /api/posts                     new post         {cat, text, anon} or {kind: 'hiring', role}
 //   DELETE /api/posts/:id                 own post, or any post for admins
 //   POST   /api/posts/:id/react           {r, on}
@@ -51,6 +52,8 @@ const HIDE_AFTER = 3;      // reports from different members that hide a post
 const MOVE_CAP_KIND = 25;  // moves of one kind per day
 const MOVE_CAP_DAY = 60;   // moves of all kinds per day
 const POST_MAX = 500;      // characters per post
+const SEARCH_MIN = 2;      // characters a feed search needs
+const SEARCH_MAX = 40;     // characters of a feed search that count
 const FREE_CELL = 5;       // the bingo card's free square
 const GOAL_MAX = 50;       // highest weekly application goal
 const MOOD_DAYS = 14;      // days of mood history on the Me tab
@@ -727,6 +730,12 @@ async function listPosts(ctx) {
   if (cat && !CATEGORIES.includes(cat)) fail(400, 'bad_input', 'Unknown category.');
   const onlyMine = url.searchParams.get('mine');
   if (onlyMine !== null && onlyMine !== '0' && onlyMine !== '1') fail(400, 'bad_input', 'mine must be 0 or 1.');
+  // A search looks only at the post text, never at nicknames, so it cannot single out an anonymous author.
+  const rawQ = url.searchParams.get('q');
+  const search = rawQ === null ? '' : oneLine(rawQ, SEARCH_MAX);
+  if (rawQ !== null && rawQ.trim() !== '' && Array.from(search).length < SEARCH_MIN) {
+    fail(400, 'bad_input', `Search for at least ${SEARCH_MIN} characters.`);
+  }
   // Hidden posts and posts this member reported stay out of their feed.
   const values = [user.id];
   const where = ['p.hidden = 0', 'NOT EXISTS (SELECT 1 FROM reports x WHERE x.post_id = p.id AND x.user_id = ?1)'];
@@ -734,6 +743,8 @@ async function listPosts(ctx) {
   // The member's own posts, anonymous ones too: the response marks them only as mine to their author.
   if (onlyMine === '1') where.push('p.user_id = ?1');
   if (before > 0) { values.push(before); where.push(`p.id < ?${values.length}`); }
+  // instr, not LIKE, so % and _ in a search are plain characters. lower() folds A to Z only.
+  if (search) { values.push(search); where.push(`instr(lower(p.body), lower(?${values.length})) > 0`); }
   const found = await db.prepare(
     `SELECT p.id, p.user_id, p.kind, p.cat, p.body, p.anon, p.days, p.escapee, p.created_at, u.nick
      FROM posts p JOIN users u ON u.id = p.user_id

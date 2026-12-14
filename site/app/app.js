@@ -180,7 +180,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all'};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', searchJump: false};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -195,7 +195,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', searchJump: false});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -1054,7 +1054,24 @@ function postHTML(p) {
 }
 // 'Mine' is not a category: it asks the API for the member's own posts, anonymous ones too.
 const MINE = 'Mine';
-const feedQuery = cat => cat === MINE ? {mine: '1'} : cat === 'All' ? {} : {cat};
+const feedQuery = (cat, q) => ({...(cat === MINE ? {mine: '1'} : cat === 'All' ? {} : {cat}), ...(q ? {q} : {})});
+// Feed search: words to look for in post text, tidied the way the server reads them.
+const SEARCH_MIN = 2, SEARCH_MAX = 40;
+const cleanSearch = v => Array.from(String(v || '').replace(/\s+/g, ' ').trim()).slice(0, SEARCH_MAX).join('').trim();
+function searchHTML() {
+  return `<form class="feed-search" id="feed-search" role="search" novalidate>
+    <label class="sr" for="feed-q">Search posts</label>
+    <div class="row"><input id="feed-q" type="search" maxlength="${SEARCH_MAX}" placeholder="Search posts, e.g. interview" autocomplete="off" enterkeyhint="search" aria-keyshortcuts="/" value="${esc(UI.q)}" data-k="feed-q"><button class="btn small" type="submit" data-k="feed-search-go">Search</button></div>
+    <p class="err" role="alert" hidden></p>
+  </form>`;
+}
+// Over the results: what was searched, where, and a way back to the whole feed.
+function searchNoteHTML(n, more) {
+  const where = UI.cat === 'All' ? '' : UI.cat === MINE ? ' in your posts' : ` in ${UI.cat}`;
+  const what = n ? `${fmt(n)}${more ? '+' : ''} ${n === 1 && !more ? 'post' : 'posts'} with` : 'No posts with';
+  const tail = n ? '' : UI.cat === 'All' ? ' yet. Try a shorter word.' : ' yet. Try the All chip or a shorter word.';
+  return `<p class="hint search-note" tabindex="-1" data-k="search-note"><b>${what} “${esc(UI.q)}”</b>${esc(where)}${tail} <button class="tool" data-action="search-clear" data-k="search-clear">Clear search</button></p>`;
+}
 // A first post for an empty category: what fits there, and a button that opens the composer in it.
 function catEmptyHTML(cat) {
   const g = CAT_GUIDE[cat];
@@ -1078,8 +1095,12 @@ function feedHTML() {
   const chips = cats.map(c => `<button class="chip" data-action="cat" data-cat="${esc(c)}" data-k="cat-${esc(c)}" aria-pressed="${UI.cat === c}">${esc(c)}</button>`).join('');
   const f = DATA.feed;
   let body;
-  if (!f || f.cat !== UI.cat || !f.posts) body = f && f.cat === UI.cat && f.error ? errorBox(f.error, 'feed-retry') : loadingLine;
-  else {
+  const shown = f && f.cat === UI.cat && f.q === UI.q;
+  if (!shown || !f.posts) body = shown && f.error ? errorBox(f.error, 'feed-retry') : loadingLine;
+  else if (UI.q) {
+    const posts = f.posts.filter(p => !(S.calm && p.cat === 'Memes'));
+    body = searchNoteHTML(posts.length, f.more) + posts.map(postHTML).join('');
+  } else {
     const posts = f.posts.filter(p => !(S.calm && p.cat === 'Memes'));
     const mine = UI.cat === MINE;
     // New since the last visit: a count on top and a line where the member left off.
@@ -1092,9 +1113,12 @@ function feedHTML() {
       : mine
         ? `<div class="empty"><p class="hint">You haven’t posted yet. Everything you share, anonymous posts included, collects here so you can find it again.</p><button class="btn ghost small" data-action="open-compose" data-k="mine-compose">Write your first post</button></div>`
         : UI.cat === 'All' ? emptyBox('No posts yet. Be the first to share something with the queue.') : catEmptyHTML(UI.cat);
-    if (f.more) body += `<button class="btn ghost small more" data-action="more-posts" data-k="more-posts"${f.loadingMore ? ' disabled' : ''}>${f.loadingMore ? 'Loading…' : 'Show older posts'}</button>`;
+  }
+  if (shown && f.posts && f.more) {
+    body += `<button class="btn ghost small more" data-action="more-posts" data-k="more-posts"${f.loadingMore ? ' disabled' : ''}>${f.loadingMore ? 'Loading…' : 'Show older posts'}</button>`;
   }
   return `<button class="compose-btn" data-action="open-compose" data-k="open-compose"><span class="av ${avClass(S.nick)}" aria-hidden="true">${esc(initials(S.nick))}</span><span>Share something with the queue…</span></button>
+  ${searchHTML()}
   <div class="chips scroll" role="group" aria-label="Show posts">${chips}</div>
   ${body}`;
 }
@@ -1302,20 +1326,22 @@ function loadUnicorn(force) {
   return fetchInto(DATA, 'unicorn', '/unicorn', () => UI.tab === 'fun');
 }
 function loadFeed(force) {
-  const cat = UI.cat;
+  const cat = UI.cat, search = UI.q;
   const f = DATA.feed;
-  if (!force && f && f.cat === cat && (f.loading || Date.now() - f.at < STALE)) return;
+  const same = f && f.cat === cat && f.q === search;
+  if (!force && same && (f.loading || Date.now() - f.at < STALE)) return;
   const seq = ++DATA.feedSeq;
-  const keep = f && f.cat === cat ? f : null;
-  DATA.feed = {cat, posts: keep ? keep.posts : null, more: keep ? keep.more : false, loading: true, at: Date.now()};
+  const keep = same ? f : null;
+  DATA.feed = {cat, q: search, posts: keep ? keep.posts : null, more: keep ? keep.more : false, loading: true, at: Date.now()};
   const data = DATA;
-  const q = new URLSearchParams(feedQuery(cat)).toString();
+  const q = new URLSearchParams(feedQuery(cat, search)).toString();
   api('/posts' + (q ? '?' + q : '')).then(r => {
-    if (data.feedSeq === seq) data.feed = {cat, posts: r.posts, more: r.more, at: Date.now()};
-    if (data === DATA && S) { markFeedSeen(cat, r.posts); if (cat === MINE) markMineSeen(r.posts); }
+    if (data.feedSeq === seq) data.feed = {cat, q: search, posts: r.posts, more: r.more, at: Date.now()};
+    // Search results never move the New mark: they skip posts the member has not seen.
+    if (data === DATA && S) { markFeedSeen(search ? '' : cat, r.posts); if (cat === MINE) markMineSeen(r.posts); }
   }, err => {
-    if (data.feedSeq === seq) data.feed = {cat, posts: data.feed.posts, more: data.feed.more, error: err.message, at: Date.now()};
-  }).then(() => { if (S && UI.tab === 'feed') render(); });
+    if (data.feedSeq === seq) data.feed = {cat, q: search, posts: data.feed.posts, more: data.feed.more, error: err.message, at: Date.now()};
+  }).then(() => { if (S && UI.tab === 'feed') { render(); searchLanded(); } });
 }
 let refreshing = null;
 function refreshMe() {
@@ -1476,6 +1502,9 @@ function publishPost(p, msg) {
     $('#composer-anon').checked = false;
     closeOv($('#ov-compose'));
     if (UI.cat !== MINE && UI.cat !== p.cat) UI.cat = 'All';
+    UI.q = ''; // a search could hide the new post
+    const box = $('#feed-q');
+    if (box) box.value = '';
     DATA.feed = null;
     go('feed');
     toast(msg);
@@ -1529,6 +1558,22 @@ function saveSettings(change, okMsg) {
   });
 }
 function focusKey(k) { const el = $(`#view-${UI.tab} [data-k="${k}"]`); if (el) el.focus({preventScroll: true}); }
+function onSearch(form) {
+  const i = $('#feed-q', form);
+  const q = cleanSearch(i.value);
+  if (q && Array.from(q).length < SEARCH_MIN) return formError(form, `Type at least ${SEARCH_MIN} characters to search.`, '#feed-q');
+  i.value = q;
+  UI.q = q;
+  UI.searchJump = !!q;
+  render();
+  $('#views').scrollTop = 0;
+  searchLanded();
+}
+// After a search, focus moves to the line that says what was found, so screen readers read it out.
+function searchLanded() {
+  const note = UI.searchJump && UI.tab === 'feed' ? $('#view-feed [data-k="search-note"]') : null;
+  if (note) { UI.searchJump = false; note.focus({preventScroll: true}); }
+}
 function saveGoal(n, okMsg) {
   return queued(async () => {
     setMe((await api('/me', 'PATCH', {weekGoal: n})).me);
@@ -1769,11 +1814,18 @@ const A = {
   cat(el) { UI.cat = el.dataset.cat; render(); },
   'my-posts'() { UI.cat = MINE; go('feed'); },
   'feed-retry'() { loadFeed(true); render(); },
+  'search-clear'() {
+    UI.q = '';
+    const i = $('#feed-q');
+    if (i) i.value = '';
+    render();
+    focusKey('feed-q');
+  },
   'more-posts'() {
     const f = DATA.feed;
     if (!f || !f.posts || !f.more || f.loadingMore || !f.posts.length) return;
     f.loadingMore = true; render();
-    const q = new URLSearchParams({...feedQuery(f.cat), before: String(f.posts[f.posts.length - 1].id)});
+    const q = new URLSearchParams({...feedQuery(f.cat, f.q), before: String(f.posts[f.posts.length - 1].id)});
     const data = DATA;
     return api('/posts?' + q).then(r => {
       f.posts = f.posts.concat(r.posts.filter(p => !f.posts.some(x => x.id === p.id))); f.more = r.more;
@@ -1950,7 +2002,7 @@ document.addEventListener('input', e => {
   const box = form && $('.err', form);
   if (box && !box.hidden) box.hidden = true;
 });
-const FORMS = {'goal-form': onGoal, 'compose-form': onCompose, 'escape-form': onEscape, 'hire-form': onHire, 'ob-form': onSignup, 'ob-login': onLogin, 'ob-reset': onReset, 'delete-form': onDelete};
+const FORMS = {'feed-search': onSearch, 'goal-form': onGoal, 'compose-form': onCompose, 'escape-form': onEscape, 'hire-form': onHire, 'ob-form': onSignup, 'ob-login': onLogin, 'ob-reset': onReset, 'delete-form': onDelete};
 document.addEventListener('submit', e => {
   e.preventDefault();
   const run = FORMS[e.target.id];
@@ -1962,7 +2014,7 @@ document.addEventListener('keydown', e => {
   if (open.length) closeOv(open[open.length - 1]);
 });
 // Desktop shortcuts: 1-5 switch tabs, N starts a post, J/K step through Feed posts, M jumps to logging a move,
-// R toggles the focused post's first reaction (Same, Congrats or Useful), U undoes the move just logged while its toast shows, ? lists them. Off while typing or when a sheet is open.
+// / searches the Feed, R toggles the focused post's first reaction (Same, Congrats or Useful), U undoes the move just logged while its toast shows, ? lists them. Off while typing or when a sheet is open.
 const KEY_TABS = ['home', 'boards', 'feed', 'fun', 'me'];
 function stepPost(dir) {
   const posts = $$('#view-feed .post');
@@ -2014,6 +2066,10 @@ document.addEventListener('keydown', e => {
   } else if ((e.key === 'j' || e.key === 'J' || e.key === 'k' || e.key === 'K') && UI.tab === 'feed') {
     e.preventDefault();
     stepPost(e.key.toLowerCase() === 'j' ? 1 : -1);
+  } else if (e.key === '/' && UI.tab === 'feed') {
+    e.preventDefault();
+    const i = $('#feed-q');
+    if (i) { i.focus(); i.select(); }
   } else if ((e.key === 'r' || e.key === 'R') && UI.tab === 'feed') {
     e.preventDefault();
     reactFocused();

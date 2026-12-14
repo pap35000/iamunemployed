@@ -463,6 +463,23 @@ await test('the feed can show only my own posts, anonymous ones included', async
   assert.equal((await alice.get('/posts?mine=yes')).status, 400);
 });
 
+await test('the feed can be searched by words in the post text', async () => {
+  const ids = async (who, qs) => (await who.get('/posts?' + new URLSearchParams(qs))).data.posts.map(p => p.id);
+  assert.deepEqual(await ids(alice, { q: 'AUTO-email' }), [bobPost.id], 'case does not matter');
+  assert.deepEqual(await ids(alice, { q: '  hello   queue ' }), [alicePost.id], 'spaces are tidied');
+  assert.deepEqual(await ids(alice, { q: 'hello', cat: 'Rejections' }), [], 'combines with a category');
+  assert.deepEqual(await ids(bob, { q: 'auto', mine: '1' }), [bobPost.id], 'combines with Mine');
+  assert.deepEqual(await ids(alice, { q: '%' + '_' }), [], '% and _ are plain characters');
+  assert.deepEqual(await ids(alice, { q: 'Bob_2' }), [], 'nicknames are not searched');
+  assert.deepEqual(await ids(alice, { q: '' }), [bobPost.id, alicePost.id], 'an empty search is the whole feed');
+  assert.deepEqual(await ids(alice, { q: 'zzz-no-such-words' }), []);
+  const found = (await alice.get('/posts?q=rejected')).data.posts[0];
+  assert.equal(found.nick, null, 'anonymous posts stay anonymous in results');
+  assert.equal(found.days, null);
+  assert.equal((await alice.get('/posts?q=a')).status, 400, 'one character is too short');
+  assert.equal((await alice.get('/posts?q=' + 'x'.repeat(200))).status, 200, 'long searches are cut, not refused');
+});
+
 await test('posts are checked', async () => {
   assert.equal((await alice.post('/posts', { cat: 'Wins', text: '   ' })).data.error, 'empty');
   assert.equal((await alice.post('/posts', { cat: 'Nope', text: 'hi' })).status, 400);
