@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-15", "area": "fun", "name": "Decoder catch-up", "text": "After today’s Daily Decoder, you can practice the phrases from days you missed this past week, without touching your streak."},
     {"date": "2026-12-14", "area": "feed", "name": "Feed search", "text": "Search the Feed for a word like interview or ghosted, alone or inside a category or your own posts. On a computer, press / to start."},
     {"date": "2026-12-13", "area": "boards", "name": "Escapees wall filters", "text": "Filter the Escapees wall to the last 30 days or to members who escaped holding your title, and see a count on each."},
     {"date": "2026-12-12", "area": "queue", "name": "Goal week at a glance", "text": "Under your weekly application goal you can see how many applications you sent each day this week, and about how many a day gets you there."},

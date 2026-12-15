@@ -274,6 +274,9 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .decoder-ring{border-top:1px dashed var(--line);padding-top:10px}
 .decoder-split .real .bar i{background:var(--escape)}
 .decoder-share{align-self:flex-start}
+.catchup .decoder-ad{font-size:18px}
+.catchup-next{align-self:flex-start}
+.catchup .hint:focus{outline:2px solid var(--escape);outline-offset:4px;border-radius:6px}
 .decoder-card{aspect-ratio:auto;min-height:300px}
 .decoder-card .big{display:flex;flex-direction:column;gap:8px;font-size:20px}
 .decoder-card .means{font:800 17px/1.25 var(--f-body);border-left:3px solid var(--ticket);padding-left:8px}
@@ -435,7 +438,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
   /* Fun: the three job ads side by side, a bigger bingo card */
   #view-fun .stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
   #view-fun .bingo{max-width:520px;gap:8px}
-  #view-fun .decoder{max-width:640px}
+  #view-fun .decoder,#view-fun .catchup{max-width:640px}
   #view-fun .cell{font-size:12.5px;padding:8px}
   #view-fun>.btn{align-self:flex-start}
 

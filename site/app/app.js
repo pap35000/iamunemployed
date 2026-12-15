@@ -118,6 +118,9 @@ const DECODER = [
   {ad: 'We’ll be in touch', options: ['You will hear back soon', 'You will not hear back', 'Expect a phone call'], real: 1, line: 'The most honest phrase in the whole process. Sort of.'}
 ];
 
+// The first Decoder day, and how far back Catch up reaches. Keep DECODER_START in step with server/util.js.
+const DECODER_START = '2026-12-01', CATCHUP_DAYS = 7;
+
 const PHRASES = ['We’ll keep your CV on file', 'You’re over­qualified', 'Went with an internal candidate', 'Looking for someone with passion', 'Ghosted after the final round', 'Unpaid trial day', 'Entry level, 5+ years', 'Salary: compet­itive', 'We’re like a family', 'Fast-paced environ­ment', 'What’s your biggest weakness?', 'Rejected by auto-email', 'Re­scheduled 3 times', 'Free “test project”', 'Not a culture fit'];
 const FREE = -1, FREE_AT = 5;
 const LINES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], [0, 5, 10, 15], [3, 6, 9, 12]];
@@ -180,7 +183,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', searchJump: false};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', searchJump: false, catchupShow: null};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -195,7 +198,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', searchJump: false});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', searchJump: false, catchupShow: null});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -1166,6 +1169,63 @@ function decoderRingHTML(streak, played) {
   return `<p class="note decoder-ring">${how} to earn the <strong>Decoder Ring</strong> badge.</p>`;
 }
 
+/* Catch up: practice the phrases of the last few days the member missed. Practice picks stay in this
+   browser only and never touch the streak, the badge or the shared answers. */
+const CATCHUP_KEY = 'iamunemployed-catchup:';
+const catchupKey = () => CATCHUP_KEY + S.nick.toLowerCase();
+function catchupPicks() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(catchupKey()) || 'null'); } catch (e) { v = null; }
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+}
+function forgetCatchup() { try { localStorage.removeItem(catchupKey()); } catch (e) { /* storage unavailable */ } }
+// Missed days in the window, newest first, each with its phrase and any practice pick.
+function catchupDays(data) {
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(String(data.day)) ? data.day : S.today.date;
+  const played = new Set((Array.isArray(data.history) ? data.history : []).map(h => h.day));
+  const picks = catchupPicks(), out = [];
+  for (let i = 1; i <= CATCHUP_DAYS; i++) {
+    const day = addDays(today, -i);
+    if (day < DECODER_START) break;
+    if (played.has(day)) continue;
+    const pick = Number.isInteger(picks[day]) ? picks[day] : null;
+    out.push({day, phrase: (Number(data.phrase) || 0) - i, pick});
+  }
+  return out;
+}
+function catchupHTML() {
+  const box = DATA.decoder;
+  if (!box || !box.data || box.data.mine === null) return '';
+  const days = catchupDays(box.data);
+  if (!days.length) return '';
+  const open = days.filter(x => x.pick === null);
+  const shown = days.find(x => x.day === UI.catchupShow && x.pick !== null) || open[0];
+  const head = '<h3 id="catchup-h">Catch up</h3>';
+  if (!shown) {
+    return `${head}<div class="block catchup"><p class="hint" tabindex="-1" data-k="catchup-done">All caught up on the last ${CATCHUP_DAYS} days. You now read job ads better than most hiring managers write them.</p></div>`;
+  }
+  const d = decoderAt(shown.phrase);
+  const left = open.filter(x => x.day !== shown.day).length;
+  const leftText = `${left} missed ${left === 1 ? 'phrase' : 'phrases'} left`;
+  let body;
+  if (shown.pick === null) {
+    body = `<p class="decoder-ad">“${esc(d.ad)}”</p>
+      <div class="decoder-opts" role="group" aria-label="What does it really mean?">${d.options.map((o, i) =>
+        `<button class="btn ghost" data-action="catchup-pick" data-day="${shown.day}" data-pick="${i}" data-k="catchup-${i}">${esc(o)}</button>`).join('')}</div>`;
+  } else {
+    const ok = shown.pick === d.real;
+    body = `<p class="decoder-ad">“${esc(d.ad)}”</p>
+      <p class="decoder-verdict" tabindex="-1" data-k="catchup-result"><strong>${ok ? 'Decoded.' : 'Not quite.'}</strong> It means “${esc(d.options[d.real])}”. ${esc(d.line)}</p>
+      ${left ? '<button class="btn ghost small catchup-next" data-action="catchup-next" data-k="catchup-next">Next missed phrase</button>' : ''}`;
+  }
+  return `${head}
+  <p class="hint">Phrases from days you missed. Practice only: they don’t change your streak and nobody else sees your picks.</p>
+  <article class="block catchup" aria-labelledby="catchup-h">
+    <span class="tag">${esc(`Missed · ${shortDay(shown.day)} · ${leftText}`)}</span>
+    ${body}
+  </article>`;
+}
+
 function funHTML() {
   if (S.calm) return calmBox('Games');
   const month = new Date().toLocaleString('en-US', {month: 'long'});
@@ -1198,6 +1258,7 @@ function funHTML() {
   }).join('');
   return `
   ${decoderHTML()}
+  ${catchupHTML()}
   <h2>Unicorn of the Week</h2>
   <p class="hint">Vote for the most absurd job ad. The winner becomes Friday’s meme. Company names are hidden automatically. Example ads.</p>
   ${ads}
@@ -1706,6 +1767,7 @@ function onDelete(form) {
     forgetClimb();
     forgetFeedSeen();
     forgetMineSeen();
+    forgetCatchup();
     closeAll();
     forget();
     showPane('ob-1');
@@ -1915,6 +1977,29 @@ const A = {
   'copy-decoder'() { const c = decoderCaption(); if (c) copyText(c); },
   'decoder-retry'() { loadDecoder(true); render(); },
   'decoder-all'() { UI.decoderAll = !UI.decoderAll; render(); },
+  'catchup-pick'(el) {
+    const box = DATA.decoder, day = el.dataset.day, pick = Number(el.dataset.pick);
+    if (S.calm || !box || !box.data || !Number.isInteger(pick) || pick < 0 || pick > 2) return;
+    const x = catchupDays(box.data).find(c => c.day === day);
+    if (!x || x.pick !== null) return;
+    const picks = catchupPicks(), keep = {};
+    // Keep only the days still inside the window, so the stored list stays tiny.
+    for (const c of catchupDays(box.data)) if (Number.isInteger(picks[c.day])) keep[c.day] = picks[c.day];
+    keep[day] = pick;
+    try { localStorage.setItem(catchupKey(), JSON.stringify(keep)); } catch (e) { /* storage unavailable */ }
+    UI.catchupShow = day;
+    const d = decoderAt(x.phrase);
+    toast(pick === d.real ? 'Decoded! Practice round, streak untouched.' : 'Not quite. Practice round, no harm done.');
+    render();
+    const result = $('[data-k="catchup-result"]');
+    if (result && UI.tab === 'fun') result.focus({preventScroll: true});
+  },
+  'catchup-next'() {
+    UI.catchupShow = null;
+    render();
+    const first = $('[data-k="catchup-0"]') || $('[data-k="catchup-done"]');
+    if (first && UI.tab === 'fun') first.focus({preventScroll: true});
+  },
   cell(el) {
     const i = Number(el.dataset.cell), m = S.bingo.marks;
     const before = winningLines().length, closeBefore = bingoReach().closest;
