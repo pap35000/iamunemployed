@@ -868,6 +868,31 @@ function climbHTML(rows, me) {
   </div>`;
 }
 
+/* last week's podium on the Grind board: the top three public members by moves last week,
+   and where the member finished (private members see their own place, never on the podium) */
+const MEDALS = ['🥇', '🥈', '🥉'];
+function podiumHTML(last) {
+  if (!last || !Array.isArray(last.rows) || !/^\d{4}-\d{2}-\d{2}$/.test(String(last.week))) return '';
+  const me = last.me, rows = last.rows.slice(0, 3);
+  if (!rows.length && !me) return '';
+  const moves = n => `${fmt(n)} ${n === 1 ? 'move' : 'moves'}`;
+  const range = `${esc(shortDay(last.week))} to ${esc(shortDay(addDays(last.week, 6)))}`;
+  const list = rows.map((r, i) => rowHTML(`<span aria-hidden="true">${MEDALS[i]}</span><span class="sr">#${fmt(r.rank)}</span>`, r.nick, '',
+    `<span class="right"><span class="led">${pad(r.moves, 3)}</span><small>${r.moves === 1 ? 'move' : 'moves'}</small></span>`, r.me, false)).join('');
+  // Escapees left the grind behind, so they get the podium without a line about their own finish.
+  const line = S.escaped ? ''
+    : !me ? 'You didn’t log a move last week. Fresh week, fresh board: everyone started from zero on Monday.'
+    : rows.some(r => r.me) ? `You made the podium at #${fmt(me.rank)} with ${moves(me.moves)}. The recruiters didn’t notice, but the queue did.`
+    : !S.publicBoard && me.rank <= 3 ? `You’d have taken #${fmt(me.rank)} with ${moves(me.moves)}. Only you can see this, since you’re off the public boards.`
+    : `You finished #${fmt(me.rank)} with ${moves(me.moves)}.${me.rank <= 10 ? ' Top ten. Respect.' : ''}`;
+  return `<div class="block podium-box" role="group" aria-labelledby="podium-h">
+    <h3 id="podium-h">Last week’s podium</h3>
+    <p class="hint">Most moves from ${range}.</p>
+    ${rows.length ? `<ol class="board">${list}</ol>` : '<p class="hint">Nobody on the public board logged a move last week.</p>'}
+    ${line ? `<p class="hint">${line}</p>` : ''}
+  </div>`;
+}
+
 function rowHTML(rk, nick, pill, right, me, onlyYou, extra) {
   return `<li class="${me ? 'me' : ''} ${extra || ''}"><span class="rk">${rk}</span><span class="who"><b>${esc(nick)}${me ? ' <em>(you)</em>' : ''}</b>${pill}${onlyYou ? '<small>Only visible to you</small>' : ''}</span>${right}</li>`;
 }
@@ -965,7 +990,7 @@ function boardsHTML() {
     let list = rows.map(r => rowHTML(String(r.rank), r.nick, '', right(r.moves, r.streak), r.me, false)).join('');
     if (me && !rows.some(r => r.me)) list += rowHTML(String(me.rank), S.nick, '', right(me.moves, me.streak), true, !S.publicBoard, 'gap');
     body = climbHTML(rows, me) + (list ? `<ol class="board">${list}</ol>` : emptyBox('No moves logged this week yet. Log one on Queue and take #1.'))
-      + '<p class="note">Every move counts, rejections included. Resets Monday, local time.</p>';
+      + podiumHTML(box.data.last) + '<p class="note">Every move counts, rejections included. Resets Monday, local time.</p>';
   } else {
     const {rows, me} = box.data;
     const pill = d => `<span class="pill">${titleFor(d)}</span>`;

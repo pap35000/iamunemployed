@@ -16,7 +16,8 @@
 //   DELETE /api/moves                     undo one of today's moves {kind}
 //   POST   /api/escape                    landed a job     {role, wall}
 //   POST   /api/back                      back in the queue
-//   GET    /api/boards/legends|grind|escapees   (escapees also carries stats: {total, median, tiers})
+//   GET    /api/boards/legends|grind|escapees   (escapees also carries stats: {total, median, tiers};
+//                                        grind also carries last: last week's top 3 and the member's own finish)
 //   GET    /api/posts?cat=&before=&mine=1&q= the feed, newest first (mine=1: only the member's own posts;
 //                                        q: only posts whose text holds these words, 2 to 40 characters)
 //   POST   /api/posts                     new post         {cat, text, anon} or {kind: 'hiring', role}
@@ -286,6 +287,16 @@ const GRIND_AHEAD = `SELECT COUNT(*) AS n FROM (
     GROUP BY m.user_id
   ) AS t
   WHERE t.total > 0 AND (t.total > (${MY_WEEK}) OR (t.total = (${MY_WEEK}) AND t.user_id < ?1))`;
+
+// Last week's Grind: the same order, counted over moves from Monday ?2 up to (not including) Monday ?3.
+const LAST_WEEK = 'SELECT COALESCE(SUM(n), 0) FROM moves WHERE user_id = ?1 AND day >= ?2 AND day < ?3';
+const LAST_AHEAD = `SELECT COUNT(*) AS n FROM (
+    SELECT m.user_id, SUM(m.n) AS total FROM moves m JOIN users x ON x.id = m.user_id
+    WHERE m.day >= ?2 AND m.day < ?3 AND x.public_board = 1 AND x.escaped = 0 AND x.id <> ?1
+    GROUP BY m.user_id
+  ) AS t
+  WHERE t.total > 0 AND (t.total > (${LAST_WEEK}) OR (t.total = (${LAST_WEEK}) AND t.user_id < ?1))`;
+const PODIUM = 3;
 
 const record = (row, key) => (row && isYmd(row[key]) && row.n > 0 ? { [key]: row[key], n: row.n } : null);
 
@@ -654,7 +665,8 @@ async function board(ctx) {
 
   if (kind === 'grind') {
     const week = weekStart(today);
-    const [list, mine, ahead] = await db.batch([
+    const prev = addDays(week, -7);
+    const [list, mine, ahead, podium, lastMine, lastAhead] = await db.batch([
       db.prepare(
         `SELECT u.id, u.nick, u.streak, u.last_checkin, SUM(m.n) AS total
          FROM moves m JOIN users u ON u.id = m.user_id
@@ -662,11 +674,26 @@ async function board(ctx) {
          GROUP BY u.id ORDER BY total DESC, u.id LIMIT ${BOARD_SIZE}`
       ).bind(week),
       db.prepare(`SELECT (${MY_WEEK}) AS n`).bind(user.id, week),
-      db.prepare(GRIND_AHEAD).bind(user.id, week)
+      db.prepare(GRIND_AHEAD).bind(user.id, week),
+      // Last week's podium: the top public members still in the queue, by moves last week.
+      db.prepare(
+        `SELECT u.id, u.nick, SUM(m.n) AS total
+         FROM moves m JOIN users u ON u.id = m.user_id
+         WHERE m.day >= ?1 AND m.day < ?2 AND u.public_board = 1 AND u.escaped = 0
+         GROUP BY u.id HAVING total > 0 ORDER BY total DESC, u.id LIMIT ${PODIUM}`
+      ).bind(prev, week),
+      db.prepare(`SELECT (${LAST_WEEK}) AS n`).bind(user.id, prev, week),
+      db.prepare(LAST_AHEAD).bind(user.id, prev, week)
     ]);
+    const lastMoves = lastMine.results[0].n;
     return {
       rows: list.results.map((r, i) => ({ rank: i + 1, nick: r.nick, moves: r.total, streak: liveStreak(r, today), me: r.id === user.id })),
-      me: user.escaped ? null : { rank: ahead.results[0].n + 1, moves: mine.results[0].n, streak: liveStreak(user, today) }
+      me: user.escaped ? null : { rank: ahead.results[0].n + 1, moves: mine.results[0].n, streak: liveStreak(user, today) },
+      last: {
+        week: prev,
+        rows: podium.results.map((r, i) => ({ rank: i + 1, nick: r.nick, moves: r.total, me: r.id === user.id })),
+        me: user.escaped || !lastMoves ? null : { rank: lastAhead.results[0].n + 1, moves: lastMoves }
+      }
     };
   }
 

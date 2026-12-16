@@ -186,6 +186,8 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .climb-top{display:flex;align-items:center;gap:12px}
 .climb .btn{align-self:flex-start}
 .climb-up{color:var(--ink);font-weight:600}
+.podium-box h3{margin:0}
+.podium-box .rk{font-size:17px;line-height:1}
 .ladder-box .btn{align-self:flex-start}
 .ladder{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .ladder li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}

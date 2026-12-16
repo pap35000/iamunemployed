@@ -770,6 +770,39 @@ await test('the recovery code resets the password and signs out other devices', 
   assert.equal((await new Member().post('/auth/reset', { nick: 'Dave_4', code: dave.code, key: fakeKey() })).status, 401, 'the old code is used up');
 });
 
+await test('Grind of the Week also carries last week’s podium and my own finish', async () => {
+  const lastWeekDay = Date.parse(weekStart(TODAY) + 'T12:00:00Z') - 3 * DAY;
+  const top = new Member(), hidden = new Member();
+  await join(top, 'Podium_6');
+  await join(hidden, 'Quiet_7', { publicBoard: false });
+  const log = async (m, kind, n) => { for (let i = 0; i < n; i++) assert.equal((await m.post('/moves', { kind })).status, 200); };
+  top.now = hidden.now = lastWeekDay;
+  await log(top, 'applied', 25);
+  await log(top, 'interview', 15);
+  await log(hidden, 'applied', 25);
+  await log(hidden, 'course', 25);
+  top.now = hidden.now = START;
+  const t = (await top.get('/boards/grind')).data;
+  assert.ok(t.last.rows.length >= 1 && t.last.rows.length <= 3, 'at most three on the podium');
+  assert.deepEqual(t.last.rows[0], { rank: 1, nick: 'Podium_6', moves: 40, me: true }, 'the busiest public member last week is #1');
+  assert.deepEqual(t.last.me, { rank: 1, moves: 40 });
+  assert.equal(t.last.week, ymd(Date.parse(weekStart(TODAY) + 'T00:00:00Z') - 7 * DAY), 'the Monday of last week');
+  t.last.rows.forEach((r, i) => {
+    assert.equal(r.rank, i + 1);
+    if (i) assert.ok(r.moves <= t.last.rows[i - 1].moves, 'most moves first');
+    assert.deepEqual(Object.keys(r).sort(), ['me', 'moves', 'nick', 'rank'], 'nothing more than a board row');
+  });
+  assert.ok(!t.rows.some(r => r.nick === 'Podium_6'), 'last week’s moves do not count this week');
+  const h = (await hidden.get('/boards/grind')).data;
+  assert.ok(!h.last.rows.some(r => r.nick === 'Quiet_7'), 'private members stay off the podium');
+  assert.ok(!JSON.stringify(t.last).includes('Quiet_7'), 'and out of everyone else’s response');
+  assert.deepEqual(h.last.me, { rank: 1, moves: 50 }, 'but see their own finish among the public members');
+  const fresh = new Member();
+  await join(fresh, 'Newbie_8');
+  assert.equal((await fresh.get('/boards/grind')).data.last.me, null, 'no finish without moves last week');
+  assert.ok(!('last' in (await top.get('/boards/legends')).data), 'only the Grind board carries it');
+});
+
 await test('sessions renew after a week and expire after 60 days', async () => {
   const m = new Member();
   await join(m, 'Sleepy_5', { publicBoard: false });

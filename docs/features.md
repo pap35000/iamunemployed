@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-16: Last week’s podium. Members can see on the Grind board the top three public members by moves last week and where they finished themselves, privately if they are off the public boards.
 - 2026-12-15: Decoder catch-up. Members who played today’s Daily Decoder can practice the phrases from the days they missed in the last week on the Fun tab, one at a time with the real meaning revealed, without changing their streak.
 - 2026-12-14: Feed search. Members can search the Feed for words in post text, on its own or within a category or their own posts, with a count of what was found and a Clear search button, or press / on desktop.
 - 2026-12-13: Escapees wall filters. Members can filter the Escapees wall to all escapes, the last 30 days, or only the members who escaped while holding their own title, with a count on each chip.
@@ -42,6 +43,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Ideas
 
+- A Podium badge for finishing in last week’s Grind top three.
 - Goal streak: weeks in a row with the application goal met, plus a badge (needs a stored goal per week).
 - Share card for reaching the weekly goal (hidden in calm mode).
 - A small Record Breaker badge for beating a best streak of 7 days or more.
@@ -51,4 +53,3 @@ One new member-visible feature ships at a time. Newest first.
 - Highlight the searched words inside Feed search results.
 - Show how members answered on the day for each Decoder catch-up phrase.
 - Count Rejection Bingo lines won across months on the Me tab.
-- Show the Decoder Ring progress in the Streaks card on the Me tab.
