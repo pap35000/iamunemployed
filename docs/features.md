@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-17: Search highlights. Members who search the Feed see every place their search words appear in each result highlighted, so they can spot why a post matched at a glance.
 - 2026-12-16: Last week’s podium. Members can see on the Grind board the top three public members by moves last week and where they finished themselves, privately if they are off the public boards.
 - 2026-12-15: Decoder catch-up. Members who played today’s Daily Decoder can practice the phrases from the days they missed in the last week on the Fun tab, one at a time with the real meaning revealed, without changing their streak.
 - 2026-12-14: Feed search. Members can search the Feed for words in post text, on its own or within a category or their own posts, with a count of what was found and a Clear search button, or press / on desktop.
@@ -50,6 +51,6 @@ One new member-visible feature ships at a time. Newest first.
 - A Jump to my posts link in the new-support toast that opens the Mine chip.
 - Undo for a mood check-in logged by mistake.
 - Remember the last category a member posted in and suggest it next time.
-- Highlight the searched words inside Feed search results.
+- Recent Feed searches to tap again, remembered only on the device.
 - Show how members answered on the day for each Decoder catch-up phrase.
 - Count Rejection Bingo lines won across months on the Me tab.

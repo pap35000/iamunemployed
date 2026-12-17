@@ -251,6 +251,7 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .feed-search input{-webkit-appearance:none;appearance:none}
 .feed-search .err{margin-top:6px}
 .search-note b{color:var(--ink)}
+.post p mark.hit{background:var(--ticket-soft);color:var(--ink);border-radius:3px;padding:0 1px;box-shadow:inset 0 -2px 0 var(--ticket)}
 .search-note .tool{padding:4px 2px;min-height:32px}
 .meme-card{width:100%;max-width:100%;aspect-ratio:1/1;border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg)}
 .meme-card .top{font:700 11px var(--f-mono);letter-spacing:.1em;opacity:.8}

@@ -1060,7 +1060,21 @@ function markMineSeen(posts) {
   catch (e) { /* storage unavailable */ }
 }
 const mineGainOf = p => (p.mine && UI.mineGain && UI.mineGain.posts[p.id]) || null;
-function postHTML(p) {
+// Feed search results: every place the searched words appear in a post, in <mark>. Like the
+// server, it folds only A to Z, so the text keeps its length and the marks line up.
+const foldAZ = s => s.replace(/[A-Z]/g, c => c.toLowerCase());
+function markedText(text, q) {
+  const t = String(text == null ? '' : text), needle = foldAZ(String(q || ''));
+  if (!needle) return esc(t);
+  const hay = foldAZ(t);
+  let out = '', from = 0, at;
+  while ((at = hay.indexOf(needle, from)) !== -1) {
+    out += esc(t.slice(from, at)) + `<mark class="hit">${esc(t.slice(at, at + needle.length))}</mark>`;
+    from = at + needle.length;
+  }
+  return out + esc(t.slice(from));
+}
+function postHTML(p, q) {
   const nick = p.anon ? 'Anonymous' : p.nick;
   // Anonymous posts come without a day count, so nobody can match them to the boards.
   const pill = p.anon ? '' : p.escapee ? '<span class="pill esc">Escapee</span>' : `<span class="pill joke">${titleFor(p.days)}</span>`;
@@ -1075,7 +1089,7 @@ function postHTML(p) {
   return `<article class="post ${p.kind === 'escape' ? 'escape' : ''}${isNewPost(p) || gain ? ' fresh' : ''}" tabindex="-1" data-k="post-${p.id}">
     <header><span class="av ${p.anon ? 'x' : avClass(nick)}" aria-hidden="true">${p.anon ? '?' : esc(initials(nick))}</span>
       <div class="meta"><div class="name">${esc(nick)}${p.mine ? ' <span class="you">(you)</span>' : ''} ${pill} ${tag}</div><div class="sub">${sub}</div></div></header>
-    <p>${esc(p.text)}</p>
+    <p>${typeof q === 'string' && q ? markedText(p.text, q) : esc(p.text)}</p>
     ${gain ? `<p class="gain">New since your last look: ${esc(supportList(gain))}</p>` : ''}
     <div class="reacts">${(REACTS[p.kind] || REACTS.post).map((r, i) => reactHTML(p, r, i)).join('')}<span class="tools">${tools}</span></div>
   </article>`;
@@ -1097,7 +1111,7 @@ function searchHTML() {
 function searchNoteHTML(n, more) {
   const where = UI.cat === 'All' ? '' : UI.cat === MINE ? ' in your posts' : ` in ${UI.cat}`;
   const what = n ? `${fmt(n)}${more ? '+' : ''} ${n === 1 && !more ? 'post' : 'posts'} with` : 'No posts with';
-  const tail = n ? '' : UI.cat === 'All' ? ' yet. Try a shorter word.' : ' yet. Try the All chip or a shorter word.';
+  const tail = n ? '. Matches are highlighted.' : UI.cat === 'All' ? ' yet. Try a shorter word.' : ' yet. Try the All chip or a shorter word.';
   return `<p class="hint search-note" tabindex="-1" data-k="search-note"><b>${what} “${esc(UI.q)}”</b>${esc(where)}${tail} <button class="tool" data-action="search-clear" data-k="search-clear">Clear search</button></p>`;
 }
 // A first post for an empty category: what fits there, and a button that opens the composer in it.
@@ -1127,7 +1141,7 @@ function feedHTML() {
   if (!shown || !f.posts) body = shown && f.error ? errorBox(f.error, 'feed-retry') : loadingLine;
   else if (UI.q) {
     const posts = f.posts.filter(p => !(S.calm && p.cat === 'Memes'));
-    body = searchNoteHTML(posts.length, f.more) + posts.map(postHTML).join('');
+    body = searchNoteHTML(posts.length, f.more) + posts.map(p => postHTML(p, UI.q)).join('');
   } else {
     const posts = f.posts.filter(p => !(S.calm && p.cat === 'Memes'));
     const mine = UI.cat === MINE;
