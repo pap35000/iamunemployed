@@ -183,7 +183,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', searchJump: false, catchupShow: null};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', searchJump: false, catchupShow: null, outcomeSpan: 'all'};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -198,7 +198,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', searchJump: false, catchupShow: null});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', searchJump: false, catchupShow: null, outcomeSpan: 'all'});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -703,6 +703,53 @@ function weekCompareHTML() {
   <div class="block week-compare">
     <table aria-labelledby="week-h"><thead><tr><td></td><th scope="col">Last week</th><th scope="col">This week so far</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="hint">${esc(hint)}${joke ? ` <span class="joke">${esc(joke)}</span>` : ''} Weeks start on Monday. Only you see this.</p>
+  </div>`;
+}
+
+/* application outcomes on the Me tab: what came back from the applications, all time or the last 14 days.
+   Moves are not linked to one application, so the shares are of everything that was logged, and
+   "No answer logged" is whatever the outcomes don't cover. Private to the member. */
+const OUTCOMES = [['interview', 'Interviews', 'oc-int'], ['rejected', 'Rejections', 'oc-rej'], ['ghosted', 'Ghostings', 'oc-gho']];
+const OUTCOME_SPANS = [['all', 'All time'], ['recent', `Last ${MOOD_DAYS} days`]];
+function outcomeCounts(span) {
+  if (span === 'all') return Object.fromEntries(['applied', ...OUTCOMES.map(o => o[0])].map(k => [k, Math.max(0, S.totals[k] || 0)]));
+  const from = addDays(S.today.date, 1 - MOOD_DAYS), c = {applied: 0, interview: 0, rejected: 0, ghosted: 0};
+  for (const m of S.moveDays || []) if (m.day >= from && m.kind in c) c[m.kind] += m.n;
+  return c;
+}
+const pctOf = (n, of) => (of ? Math.round((n / of) * 100) : 0);
+function outcomesHTML() {
+  const span = OUTCOME_SPANS.some(s => s[0] === UI.outcomeSpan) ? UI.outcomeSpan : 'all';
+  const c = outcomeCounts(span), heard = OUTCOMES.reduce((n, [k]) => n + c[k], 0);
+  // Outcomes can outnumber applications (rejections from before joining), so the bar never overflows.
+  const base = Math.max(c.applied, heard), quiet = base - heard;
+  const parts = [...OUTCOMES.map(([k, l, cls]) => [c[k], l, cls]), [quiet, 'No answer logged', 'oc-quiet']];
+  const chips = OUTCOME_SPANS.map(([k, l]) => `<button class="chip" data-action="outcome-span" data-span="${k}" data-k="outcome-${k}" aria-pressed="${span === k}">${l}</button>`).join('');
+  const where = span === 'all' ? 'yet' : `in the last ${MOOD_DAYS} days`;
+  let body, hint, joke = '';
+  if (!base) {
+    body = '';
+    hint = `No applications or answers logged ${where}. Tap Applied on the Queue tab when you send one, and Interview, Got rejected or Got ghosted when they answer.`;
+  } else {
+    const bar = parts.filter(p => p[0] > 0).map(([n, , cls]) => `<i class="${cls}" style="width:${(n / base) * 100}%"></i>`).join('');
+    const list = parts.map(([n, l, cls]) => `<li><span class="oc-key ${cls}" aria-hidden="true"></span><span>${l}</span><b>${fmt(n)}</b><small>${pctOf(n, base)}%</small></li>`).join('');
+    body = `<div class="oc-bar" aria-hidden="true">${bar}</div><ul class="oc-list">${list}</ul>`;
+    const apps = `${fmt(c.applied)} ${c.applied === 1 ? 'application' : 'applications'}`;
+    if (c.interview && c.applied) {
+      const every = Math.max(1, Math.round(c.applied / c.interview));
+      hint = `${apps} and ${fmt(c.interview)} ${c.interview === 1 ? 'interview' : 'interviews'}: about one interview for every ${every === 1 ? 'application' : `${fmt(every)} applications`}.`;
+      joke = 'Better odds than most job boards admit to.';
+    } else if (c.applied) {
+      hint = `${apps} and no interview logged ${where}. Interviews often come in bunches after a quiet stretch.`;
+      joke = 'The silence is the hiring process, not a review of you.';
+    } else hint = `Answers logged ${where} but no applications. Tap Applied on the Queue tab when you send one.`;
+    if (c.ghosted && c.ghosted >= c.rejected && c.ghosted >= c.interview) joke = 'Ghosting leads the chart. Somewhere, a recruiter is “circling back”.';
+  }
+  return `<h3 id="outcomes-h">Application outcomes</h3>
+  <div class="block outcomes" role="group" aria-labelledby="outcomes-h">
+    <div class="chips" role="group" aria-label="Count applications from">${chips}</div>
+    ${body}
+    <p class="hint" aria-live="polite">${esc(hint)}${joke ? ` <span class="joke">${esc(joke)}</span>` : ''} Moves aren’t tied to one application, so this is a rough picture. Only you see this.</p>
   </div>`;
 }
 
@@ -1338,6 +1385,7 @@ function meHTML() {
   ${supportHTML()}
   ${moodStripHTML()}
   ${weekCompareHTML()}
+  ${outcomesHTML()}
   ${decoderHistoryHTML()}
   <h3>Badges</h3>
   <div class="badges">${badges}</div>
@@ -1911,6 +1959,7 @@ const A = {
   'climb-move'() { jumpToMoves(); },
   ladder() { UI.ladder = !UI.ladder; render(); },
   'esc-filter'(el) { UI.escFilter = el.dataset.f; render(); },
+  'outcome-span'(el) { UI.outcomeSpan = el.dataset.span; render(); },
   'join-board'() { return saveSettings({publicBoard: true}, () => `You’re on the boards as ${S.nick}.`); },
   cat(el) { UI.cat = el.dataset.cat; render(); },
   'my-posts'() { UI.cat = MINE; go('feed'); },

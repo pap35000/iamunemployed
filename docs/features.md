@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-18: Application outcomes. Members can see on the Me tab how their logged applications turned out, as interviews, rejections, ghostings and no answer logged, with a bar, counts and shares for all time or the last 14 days, and about how many applications it takes per interview.
 - 2026-12-17: Search highlights. Members who search the Feed see every place their search words appear in each result highlighted, so they can spot why a post matched at a glance.
 - 2026-12-16: Last week’s podium. Members can see on the Grind board the top three public members by moves last week and where they finished themselves, privately if they are off the public boards.
 - 2026-12-15: Decoder catch-up. Members who played today’s Daily Decoder can practice the phrases from the days they missed in the last week on the Fun tab, one at a time with the real meaning revealed, without changing their streak.
@@ -54,3 +55,4 @@ One new member-visible feature ships at a time. Newest first.
 - Recent Feed searches to tap again, remembered only on the device.
 - Show how members answered on the day for each Decoder catch-up phrase.
 - Count Rejection Bingo lines won across months on the Me tab.
+- Outcomes per week: a small chart of interviews and rejections week by week.

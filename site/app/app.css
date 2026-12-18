@@ -337,6 +337,20 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .week-compare tbody td{font:700 16px/1.2 var(--f-mono);font-variant-numeric:tabular-nums}
 .week-compare tbody tr:last-child>*{border-bottom:0}
 .week-compare .hint{margin:10px 2px 0}
+.outcomes{display:flex;flex-direction:column;gap:12px}
+.outcomes .hint{margin:0 2px}
+.oc-bar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line)}
+.oc-bar i{display:block;min-width:4px}
+.oc-int{background:var(--escape)}
+.oc-rej{background:var(--led)}
+.oc-gho{background:var(--muted)}
+.oc-quiet{background:var(--line)}
+.oc-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.oc-list li{display:grid;grid-template-columns:12px 1fr auto 3.2em;align-items:center;gap:8px}
+.oc-list b{font:700 15px/1.2 var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.oc-list small{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.oc-key{width:12px;height:12px;border-radius:4px}
+.oc-key.oc-quiet{border:1.5px solid var(--muted)}
 .decoder-history{align-items:flex-start}
 .decoder-history .stats{align-self:stretch}
 .decoder-history .stats>div{background:var(--bg)}
