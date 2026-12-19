@@ -344,8 +344,20 @@ function goalHTML() {
     </div>
     ${goalWeekHTML()}
     <p class="hint">${esc(msg)}</p>
-    <button class="btn ghost small" data-action="goal-edit" data-k="goal-edit">Change goal</button>
+    <div class="row wrap">${done && !S.calm ? '<button class="btn small joke" data-action="open-goal-share" data-k="open-goal-share" aria-haspopup="dialog">Make a goal card</button>' : ''}<button class="btn ghost small" data-action="goal-edit" data-k="goal-edit">Change goal</button></div>
   </div>`;
+}
+// The day this week's application count first reached the goal, from the private move history.
+function goalReachedDay() {
+  const g = S.weekGoal || 0, today = S.today.date, mon = addDays(today, -((parseYmd(today).getDay() + 6) % 7));
+  let sum = 0;
+  for (let i = 0; i < 7 && g; i++) {
+    const day = addDays(mon, i);
+    if (day > today) break;
+    for (const m of S.moveDays || []) if (m.kind === 'applied' && m.day === day) sum += m.n;
+    if (sum >= g) return day;
+  }
+  return null;
 }
 
 /* this week's applications day by day under the goal, and the pace still needed */
@@ -1611,6 +1623,33 @@ function decoderCaption() {
   if (!t) return '';
   return `Job-ad decoder: “${t.d.ad}” really means “${t.d.options[t.d.real]}”. ${t.d.line} #iAmUnemployed #jobaddecoder`;
 }
+// The weekly goal card, only once the goal is reached and never in calm mode.
+const GOAL_LINES = [
+  'Every one of them survived a portal that wanted my CV, then my CV typed out again.',
+  'Replies so far: under review. Effort so far: fully reviewed and approved.',
+  'Somewhere, an applicant tracking system is tired of me. Good.',
+  'Cover letters written: plenty. Ones that started with “I am excited”: fewer than you think.'
+];
+function goalCard() {
+  const g = S.weekGoal || 0, n = S.weekApplied || 0;
+  if (S.calm || !g || n < g) return null;
+  const mon = addDays(S.today.date, -((parseYmd(S.today.date).getDay() + 6) % 7));
+  const reached = goalReachedDay();
+  return {g, n, mon, reached, line: GOAL_LINES[Math.floor(parseYmd(mon).getTime() / 6048e5) % GOAL_LINES.length]};
+}
+function renderGoalCard() {
+  const c = goalCard();
+  if (!c) return false;
+  const week = parseYmd(c.mon).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}).toUpperCase();
+  const when = c.reached ? (c.reached === S.today.date ? 'Reached today' : `Reached on ${parseYmd(c.reached).toLocaleDateString('en-GB', {weekday: 'long'})}`) : 'Goal reached';
+  const big = `${c.n} of ${c.g} ${c.g === 1 ? 'application' : 'applications'} sent.`;
+  $('#goal-card').innerHTML = `<div class="meme-card goal-card"><span class="top">${esc(`WEEKLY GOAL · WEEK OF ${week}`)}</span><span class="big">${esc(c.n > c.g ? `Goal smashed: ${big}` : `Goal reached: ${big}`)}<span class="sub">${esc(c.line)}</span></span><span class="foot"><span>${esc(when)}</span><span>#iAmUnemployed</span></span></div>`;
+  return true;
+}
+function goalCaption() {
+  const c = goalCard();
+  return c ? `Weekly goal ${c.n > c.g ? 'smashed' : 'reached'}: ${c.n} of ${c.g} ${c.g === 1 ? 'application' : 'applications'} sent this week. ${c.line} #iAmUnemployed #jobsearch` : '';
+}
 const escapeCaption = () => `I’m out. ${S.escapedDays} days in the queue, ${S.totals.applied} applications, ${S.totals.interview} interviews. Escapee #${fmt(S.escapeNo)}. #iAmUnemployed #iescaped`;
 
 /* escape ceremony */
@@ -2062,6 +2101,8 @@ const A = {
     });
   },
   'open-decoder-share'() { if (!S.calm && renderDecoderCard()) openOv('ov-decoder-share'); },
+  'open-goal-share'() { if (renderGoalCard()) openOv('ov-goal-share'); },
+  'copy-goal'() { const c = goalCaption(); if (c) copyText(c); },
   'copy-decoder'() { const c = decoderCaption(); if (c) copyText(c); },
   'decoder-retry'() { loadDecoder(true); render(); },
   'decoder-all'() { UI.decoderAll = !UI.decoderAll; render(); },

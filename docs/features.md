@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-19: Goal card. Members who reach their weekly application goal can tap Make a goal card on the Queue tab to get a shareable card with this week’s count and the day they got there, and copy a caption to post with it.
 - 2026-12-18: Application outcomes. Members can see on the Me tab how their logged applications turned out, as interviews, rejections, ghostings and no answer logged, with a bar, counts and shares for all time or the last 14 days, and about how many applications it takes per interview.
 - 2026-12-17: Search highlights. Members who search the Feed see every place their search words appear in each result highlighted, so they can spot why a post matched at a glance.
 - 2026-12-16: Last week’s podium. Members can see on the Grind board the top three public members by moves last week and where they finished themselves, privately if they are off the public boards.
@@ -47,10 +48,9 @@ One new member-visible feature ships at a time. Newest first.
 
 - A Podium badge for finishing in last week’s Grind top three.
 - Goal streak: weeks in a row with the application goal met, plus a badge (needs a stored goal per week).
-- Share card for reaching the weekly goal (hidden in calm mode).
+- Mention Make a goal card in the toast the moment the weekly goal is reached.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - A Jump to my posts link in the new-support toast that opens the Mine chip.
-- Undo for a mood check-in logged by mistake.
 - Remember the last category a member posted in and suggest it next time.
 - Recent Feed searches to tap again, remembered only on the device.
 - Show how members answered on the day for each Decoder catch-up phrase.

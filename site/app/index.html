@@ -64,6 +64,16 @@
       </div>
     </div>
 
+    <!-- weekly goal share sheet -->
+    <div class="overlay" id="ov-goal-share" hidden>
+      <div class="sheet gx" role="dialog" aria-modal="true" aria-labelledby="goal-share-h">
+        <div class="sheet-head"><h2 id="goal-share-h">Your goal card</h2><button class="x" type="button" data-action="close" aria-label="Close">×</button></div>
+        <div id="goal-card"></div>
+        <button class="btn small wide" type="button" data-action="copy-goal">Copy caption</button>
+        <p class="hint">Take a screenshot of the card and paste the caption with it. It shows only your counts for this week, never your nickname.</p>
+      </div>
+    </div>
+
     <!-- streak milestone -->
     <div class="overlay" id="ov-streak" hidden>
       <div class="sheet gx" role="dialog" aria-modal="true" aria-labelledby="streak-h" aria-describedby="streak-msg streak-next streak-also">

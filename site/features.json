@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-19", "area": "queue", "name": "Goal card", "text": "Reach your weekly application goal and tap Make a goal card on the Queue tab to get a card with this week’s count to share."},
     {"date": "2026-12-18", "area": "me", "name": "Application outcomes", "text": "See on the Me tab how your applications turned out: interviews, rejections, ghostings and no answer yet, for all time or the last 14 days."},
     {"date": "2026-12-17", "area": "feed", "name": "Search highlights", "text": "When you search the Feed, the words you looked for are highlighted in every post that matched, so you see why at a glance."},
     {"date": "2026-12-16", "area": "boards", "name": "Last week’s podium", "text": "See last week’s top three on the Grind board and where you finished, even if you keep your row private."},
