@@ -27,6 +27,7 @@
 //   GET    /api/unicorn                   this week's Unicorn of the Week votes
 //   POST   /api/unicorn                   vote             {ad}
 //   GET    /api/decoder                   today's Daily Decoder phrase, answers, the member's streak and own history
+//                                        (past: how everyone answered on each of the 7 days before today)
 //   POST   /api/decoder                   answer           {pick}
 //
 // Requests that change something must be JSON sent from this same site. Together with
@@ -919,6 +920,8 @@ function decoderRuns(rows, today) {
 }
 
 const DECODER_HISTORY = 366; // most recent answers sent back to the member
+const DECODER_PAST = 7; // days before today whose shared answers are sent back, for Catch up (CATCHUP_DAYS in the app)
+const decoderCounts = () => Array(DECODER_OPTIONS).fill(0);
 function decoderPhrase(day) {
   const n = DECODER_PHRASES;
   return ((diffDays(DECODER_START, day) % n) + n) % n;
@@ -926,12 +929,21 @@ function decoderPhrase(day) {
 
 async function decoderState(ctx) {
   const { db, user, today } = ctx;
-  const [all, mine] = await db.batch([
+  const [all, mine, before] = await db.batch([
     db.prepare('SELECT pick, COUNT(*) AS n FROM decoder WHERE day = ?1 GROUP BY pick').bind(today),
-    db.prepare('SELECT day, pick FROM decoder WHERE user_id = ?1 AND day <= ?2 ORDER BY day').bind(user.id, today)
+    db.prepare('SELECT day, pick FROM decoder WHERE user_id = ?1 AND day <= ?2 ORDER BY day').bind(user.id, today),
+    db.prepare('SELECT day, pick, COUNT(*) AS n FROM decoder WHERE day >= ?1 AND day < ?2 GROUP BY day, pick')
+      .bind(addDays(today, -DECODER_PAST), today)
   ]);
-  const counts = Array(DECODER_OPTIONS).fill(0);
+  const counts = decoderCounts();
   for (const x of all.results) if (x.pick >= 0 && x.pick < DECODER_OPTIONS) counts[x.pick] = x.n;
+  // How everyone answered on each of the last few days, newest first: totals only, never who picked what.
+  const past = [];
+  for (let i = 1; i <= DECODER_PAST; i++) past.push({ day: addDays(today, -i), counts: decoderCounts() });
+  for (const x of before.results) {
+    const slot = past[diffDays(x.day, today) - 1];
+    if (slot && x.pick >= 0 && x.pick < DECODER_OPTIONS) slot.counts[x.pick] = x.n;
+  }
   const { streak, best } = decoderRuns(mine.results, today);
   const last = mine.results[mine.results.length - 1];
   return {
@@ -943,7 +955,8 @@ async function decoderState(ctx) {
     best,
     // The member's own answers, newest first, for the Decoder history on the Me tab. Only ever their own.
     played: mine.results.length,
-    history: mine.results.slice(-DECODER_HISTORY).reverse().map(r => ({ day: r.day, phrase: decoderPhrase(r.day), pick: r.pick }))
+    history: mine.results.slice(-DECODER_HISTORY).reverse().map(r => ({ day: r.day, phrase: decoderPhrase(r.day), pick: r.pick })),
+    past
   };
 }
 

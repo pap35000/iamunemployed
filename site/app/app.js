@@ -1291,6 +1291,24 @@ function catchupDays(data) {
   }
   return out;
 }
+// How members answered on the missed day itself, shown once the member has made a practice pick.
+function catchupSplitHTML(data, shown, d) {
+  const entry = (Array.isArray(data.past) ? data.past : []).find(x => x && x.day === shown.day);
+  const counts = entry && Array.isArray(entry.counts) ? entry.counts.map(n => Math.max(0, Number(n) || 0)) : [];
+  const total = counts.reduce((a, n) => a + n, 0);
+  if (!total) return '<p class="note" data-k="catchup-split">Nobody decoded this one on the day, so there’s no split to show. Your practice pick stays on this device.</p>';
+  const pctOf = i => Math.round(((counts[i] || 0) / total) * 100);
+  const rows = d.options.map((o, i) => {
+    const notes = [i === d.real ? 'real meaning' : '', i === shown.pick ? 'your practice pick' : ''].filter(Boolean).join(' · ');
+    return `<li class="${i === d.real ? 'real' : ''}"><span class="decoder-opt">${esc(o)}</span><div class="bar" aria-hidden="true"><i style="width:${pctOf(i)}%"></i></div><span class="note">${pctOf(i)}%${notes ? ' · ' + notes : ''}</span></li>`;
+  }).join('');
+  const right = pctOf(d.real);
+  const verdict = total < 3 ? '' : shown.pick === d.real
+    ? (right < 50 ? ' You beat most of them.' : ' You’re in good company.')
+    : (right === 0 ? ' The job ad wins this round.' : right < 50 ? ' Most of them missed it too.' : ' Next time it’s yours.');
+  return `<ul class="decoder-split" aria-label="How members answered on ${esc(shortDay(shown.day))}" data-k="catchup-split">${rows}</ul>
+      <p class="note">${fmt(total)} ${total === 1 ? 'member' : 'members'} decoded it on the day, ${right}% got it right.${verdict}</p>`;
+}
 function catchupHTML() {
   const box = DATA.decoder;
   if (!box || !box.data || box.data.mine === null) return '';
@@ -1314,6 +1332,7 @@ function catchupHTML() {
     const ok = shown.pick === d.real;
     body = `<p class="decoder-ad">“${esc(d.ad)}”</p>
       <p class="decoder-verdict" tabindex="-1" data-k="catchup-result"><strong>${ok ? 'Decoded.' : 'Not quite.'}</strong> It means “${esc(d.options[d.real])}”. ${esc(d.line)}</p>
+      ${catchupSplitHTML(box.data, shown, d)}
       ${left ? '<button class="btn ghost small catchup-next" data-action="catchup-next" data-k="catchup-next">Next missed phrase</button>' : ''}`;
   }
   return `${head}

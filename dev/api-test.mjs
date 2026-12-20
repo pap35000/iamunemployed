@@ -708,6 +708,32 @@ await test('Decoder Ring: the best Decoder run reaches the Me payload', async ()
   assert.equal((await eve.get('/decoder')).data.streak, 0);
 });
 
+await test('Daily Decoder: how everyone answered on the last 7 days, totals only', async () => {
+  const fay = new Member(), gus = new Member();
+  fay.now = gus.now = START + 20 * DAY;
+  await join(fay, 'Decoder_Fay');
+  await join(gus, 'Decoder_Gus');
+  assert.equal((await fay.post('/decoder', { pick: 1 })).status, 200);
+  assert.equal((await gus.post('/decoder', { pick: 1 })).status, 200);
+  let r = await fay.get('/decoder');
+  assert.equal(r.data.past.length, 7, 'one entry for each of the 7 days before today');
+  assert.ok(r.data.past.every(p => p.counts.every(n => n === 0)), 'today’s answers are not in past');
+  gus.now = START + 21 * DAY;
+  await gus.post('/decoder', { pick: 0 });
+  fay.now = START + 21 * DAY;
+  r = await fay.get('/decoder');
+  assert.deepEqual(r.data.past[0], { day: ymd(START + 20 * DAY), counts: [0, 2, 0] }, 'yesterday first, both answers counted');
+  assert.deepEqual(r.data.counts, [1, 0, 0], 'today stays separate');
+  assert.deepEqual(r.data.past.map(p => p.day), [1, 2, 3, 4, 5, 6, 7].map(i => ymd(START + (21 - i) * DAY)), 'newest first');
+  for (const p of r.data.past) assert.deepEqual(Object.keys(p).sort(), ['counts', 'day'], 'no nicknames or picks of anyone');
+  fay.now = START + 27 * DAY;
+  r = await fay.get('/decoder');
+  assert.deepEqual(r.data.past[6], { day: ymd(START + 20 * DAY), counts: [0, 2, 0] }, 'still there 7 days later');
+  fay.now = START + 28 * DAY;
+  r = await fay.get('/decoder');
+  assert.ok(r.data.past.every(p => p.day !== ymd(START + 20 * DAY)), 'gone after 7 days');
+});
+
 await test('settings are saved and checked', async () => {
   const r = await bob.patch('/me', { publicBoard: true, calm: true, country: 'IE' });
   assert.equal(r.data.me.publicBoard, true);

@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-20: Catch-up answers on the day. Members who practice a missed Daily Decoder phrase in Catch up now see how members answered it on that day, with a bar per meaning, their own practice pick marked and how many got it right.
 - 2026-12-19: Goal card. Members who reach their weekly application goal can tap Make a goal card on the Queue tab to get a shareable card with this week’s count and the day they got there, and copy a caption to post with it.
 - 2026-12-18: Application outcomes. Members can see on the Me tab how their logged applications turned out, as interviews, rejections, ghostings and no answer logged, with a bar, counts and shares for all time or the last 14 days, and about how many applications it takes per interview.
 - 2026-12-17: Search highlights. Members who search the Feed see every place their search words appear in each result highlighted, so they can spot why a post matched at a glance.
@@ -53,6 +54,6 @@ One new member-visible feature ships at a time. Newest first.
 - A Jump to my posts link in the new-support toast that opens the Mine chip.
 - Remember the last category a member posted in and suggest it next time.
 - Recent Feed searches to tap again, remembered only on the device.
-- Show how members answered on the day for each Decoder catch-up phrase.
+- A Decoder accuracy line on the Me tab: how often you beat the crowd on the day.
 - Count Rejection Bingo lines won across months on the Me tab.
 - Outcomes per week: a small chart of interviews and rejections week by week.
