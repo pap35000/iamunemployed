@@ -145,6 +145,12 @@ const MIGRATIONS = [
       PRIMARY KEY (day, user_id)
     )`,
     'CREATE INDEX IF NOT EXISTS decoder_user ON decoder (user_id, day)'
+  ],
+
+  // Step 5: the first Grind of the Week a member finished in the top three, for the Podium Finish badge.
+  [
+    'ALTER TABLE users ADD COLUMN podium_week TEXT',
+    'ALTER TABLE users ADD COLUMN podium_rank INTEGER'
   ]
 ];
 

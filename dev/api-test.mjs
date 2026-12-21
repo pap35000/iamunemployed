@@ -93,11 +93,13 @@ await test('without a database: a clear 503', async () => {
 await test('the first request creates the tables', async () => {
   const r = await new Member().get('/health');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data, { ok: true, schema: 4 });
+  assert.deepEqual(r.data, { ok: true, schema: 5 });
   const tables = db.query("SELECT name AS n FROM sqlite_master WHERE type = 'table'").map(t => t.n);
   for (const t of ['meta', 'users', 'sessions', 'checkins', 'moves', 'escapes', 'posts', 'reactions', 'reports', 'votes', 'rate_limits']) {
     assert.ok(tables.includes(t), t);
   }
+  const cols = db.query('PRAGMA table_info(users)').map(c => c.name);
+  assert.ok(cols.includes('podium_week') && cols.includes('podium_rank'), 'the Podium Finish step ran');
 });
 
 await test('unknown paths and methods', async () => {
@@ -387,11 +389,13 @@ await test('tying the best streak keeps the old record day, and beating it moves
 
 await test('the best-streak step fills in existing members from their last streak', async () => {
   const id = db.query("SELECT id FROM users WHERE nick_key = 'streaky'")[0].id;
+  db.query('ALTER TABLE users DROP COLUMN podium_rank'); // added by a later step, which runs again too
+  db.query('ALTER TABLE users DROP COLUMN podium_week');
   db.query('ALTER TABLE users DROP COLUMN best_streak_day');
   db.query('ALTER TABLE users DROP COLUMN best_streak');
   db.query("UPDATE meta SET value = '2' WHERE key = 'schema'");
   forgetSchema();
-  assert.deepEqual((await new Member().get('/health')).data, { ok: true, schema: 4 });
+  assert.deepEqual((await new Member().get('/health')).data, { ok: true, schema: 5 });
   const row = db.query('SELECT streak, last_checkin, best_streak, best_streak_day FROM users WHERE id = ?1', id)[0];
   assert.equal(row.best_streak, row.streak);
   assert.equal(row.best_streak_day, row.last_checkin);
@@ -796,6 +800,7 @@ await test('the recovery code resets the password and signs out other devices', 
   assert.equal((await new Member().post('/auth/reset', { nick: 'Dave_4', code: dave.code, key: fakeKey() })).status, 401, 'the old code is used up');
 });
 
+let podiumCast = null; // the members from the podium check, reused for the Podium Finish badge
 await test('Grind of the Week also carries last week’s podium and my own finish', async () => {
   const lastWeekDay = Date.parse(weekStart(TODAY) + 'T12:00:00Z') - 3 * DAY;
   const top = new Member(), hidden = new Member();
@@ -827,6 +832,22 @@ await test('Grind of the Week also carries last week’s podium and my own finis
   await join(fresh, 'Newbie_8');
   assert.equal((await fresh.get('/boards/grind')).data.last.me, null, 'no finish without moves last week');
   assert.ok(!('last' in (await top.get('/boards/legends')).data), 'only the Grind board carries it');
+  podiumCast = { top, hidden, fresh };
+});
+
+await test('a top-three finish last week earns the Podium Finish badge, kept for good', async () => {
+  const lastMonday = ymd(Date.parse(weekStart(TODAY) + 'T00:00:00Z') - 7 * DAY);
+  const { top, hidden, fresh } = podiumCast;
+  assert.equal((await fresh.get('/me')).data.me.podium, null, 'no badge without moves last week');
+  assert.deepEqual((await top.get('/me')).data.me.podium, { week: lastMonday, rank: 1 }, 'the week and the place');
+  assert.deepEqual((await hidden.get('/me')).data.me.podium, { week: lastMonday, rank: 1 }, 'private members earn it from their own finish');
+  const exp = (await top.get('/me/export')).data.profile.podiumFinish;
+  assert.deepEqual(exp, { week: lastMonday, rank: 1 }, 'part of the data export');
+  const b = JSON.stringify((await fresh.get('/boards/grind')).data) + JSON.stringify((await fresh.get('/posts')).data);
+  assert.ok(!b.includes('podium_week') && !b.includes('"podium"'), 'never in boards or the feed');
+  top.now = START + 14 * DAY;
+  assert.deepEqual((await top.get('/me')).data.me.podium, { week: lastMonday, rank: 1 }, 'kept in later weeks');
+  top.now = START;
 });
 
 await test('sessions renew after a week and expire after 60 days', async () => {

@@ -338,11 +338,24 @@ async function loadMe(ctx, userId) {
     // The Monday of each move's week: six days back, then forward to the next Monday.
     db.prepare(`SELECT date(day, '-6 days', 'weekday 1') AS week, SUM(n) AS n FROM moves WHERE user_id = ?1 AND day <= ?2
       GROUP BY week HAVING SUM(n) > 0 ORDER BY SUM(n) DESC, week ASC LIMIT 1`).bind(userId, today),
-    db.prepare('SELECT day FROM decoder WHERE user_id = ?1 AND day <= ?2 ORDER BY day').bind(userId, today)
+    db.prepare('SELECT day FROM decoder WHERE user_id = ?1 AND day <= ?2 ORDER BY day').bind(userId, today),
+    // Last week's moves and finish on Grind of the Week, for the Podium Finish badge.
+    db.prepare(`SELECT (${LAST_WEEK}) AS n`).bind(userId, addDays(week, -7), week),
+    db.prepare(LAST_AHEAD).bind(userId, addDays(week, -7), week)
   ]);
   const rows = i => r[i].results;
   const u = rows(0)[0];
   if (!u) fail(401, 'signed_out', 'Please log in again.');
+
+  // The first week a member still in the queue finished in last week's top three earns the
+  // Podium Finish badge. It is kept once earned, so later board changes never take it away.
+  let podium = isYmd(u.podium_week) && u.podium_rank > 0 ? { week: u.podium_week, rank: u.podium_rank } : null;
+  const lastRank = rows(22)[0].n + 1;
+  if (!podium && !u.escaped && rows(21)[0].n > 0 && lastRank <= PODIUM) {
+    podium = { week: addDays(week, -7), rank: lastRank };
+    await db.prepare('UPDATE users SET podium_week = ?2, podium_rank = ?3 WHERE id = ?1 AND podium_week IS NULL')
+      .bind(userId, podium.week, podium.rank).run();
+  }
 
   const todayMoves = {};
   for (const m of rows(1)) todayMoves[m.kind] = m.n;
@@ -398,6 +411,8 @@ async function loadMe(ctx, userId) {
     unicornEver: rows(8)[0].n > 0,
     // The longest run of Daily Decoder days in a row, for the Decoder Ring badge.
     decoderBest: decoderRuns(rows(20), today).best,
+    // Private to the member: the first week they finished in Grind of the Week's top three.
+    podium,
     peak: Math.max(u.escaped ? 0 : queueDays, rows(6)[0].n),
     cheers: rows(10)[0].n,
     grindRank: rows(9)[0].n + 1,
@@ -509,6 +524,7 @@ async function exportMe(ctx) {
       lastCheckin: user.last_checkin,
       bestStreak: user.best_streak || 0,
       bestStreakDay: user.best_streak_day || null,
+      podiumFinish: user.podium_week ? { week: user.podium_week, rank: user.podium_rank } : null,
       joined: iso(user.created_at),
       game: readGame(user.game)
     },

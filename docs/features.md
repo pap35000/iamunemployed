@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-21: Podium Finish badge. Members who finish a week of Grind of the Week in the top three earn a new Podium Finish badge, shown with that week and place on the Me tab and under Last week’s podium, with a one-time toast when it arrives.
 - 2026-12-20: Catch-up answers on the day. Members who practice a missed Daily Decoder phrase in Catch up now see how members answered it on that day, with a bar per meaning, their own practice pick marked and how many got it right.
 - 2026-12-19: Goal card. Members who reach their weekly application goal can tap Make a goal card on the Queue tab to get a shareable card with this week’s count and the day they got there, and copy a caption to post with it.
 - 2026-12-18: Application outcomes. Members can see on the Me tab how their logged applications turned out, as interviews, rejections, ghostings and no answer logged, with a bar, counts and shares for all time or the last 14 days, and about how many applications it takes per interview.
@@ -47,7 +48,6 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Ideas
 
-- A Podium badge for finishing in last week’s Grind top three.
 - Goal streak: weeks in a row with the application goal met, plus a badge (needs a stored goal per week).
 - Mention Make a goal card in the toast the moment the weekly goal is reached.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
@@ -57,3 +57,4 @@ One new member-visible feature ships at a time. Newest first.
 - A Decoder accuracy line on the Me tab: how often you beat the crowd on the day.
 - Count Rejection Bingo lines won across months on the Me tab.
 - Outcomes per week: a small chart of interviews and rejections week by week.
+- A podium count on the Me tab: how many weeks you finished in the Grind top three.

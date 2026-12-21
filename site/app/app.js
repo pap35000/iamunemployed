@@ -218,6 +218,7 @@ const BADGES = [
   {id: 'boss', name: 'Final Boss Survivor', desc: 'Five interview rounds for one job', claim: true},
   {id: 'speedrun', name: 'Speedrun Rejection', desc: 'Rejected within 3 minutes of applying', claim: true},
   {id: 'exposure', name: 'Paid in Exposure', desc: 'Offered an unpaid “opportunity”', claim: true},
+  {id: 'podium', name: 'Podium Finish', desc: 'Finished in the top three of Grind of the Week. Gold-medal effort, zero salary', earned: () => !!S.podium},
   {id: 'unicorn', name: 'Unicorn Spotter', desc: 'Voted for Unicorn of the Week', earned: () => !!S.unicornEver},
   {id: 'decoder', name: 'Decoder Ring', desc: 'Played the Daily Decoder 7 days in a row. Fluent in job-ad', prog: () => [Math.min(decoderBest(), DECODER_RING_DAYS), DECODER_RING_DAYS]},
   {id: 'bingo', name: 'Bingo!', desc: 'A full line in Rejection Bingo', earned: () => !!(S.bingo && S.bingo.won)},
@@ -949,7 +950,31 @@ function podiumHTML(last) {
     <p class="hint">Most moves from ${range}.</p>
     ${rows.length ? `<ol class="board">${list}</ol>` : '<p class="hint">Nobody on the public board logged a move last week.</p>'}
     ${line ? `<p class="hint">${line}</p>` : ''}
+    ${S.escaped ? '' : podiumBadgeLine()}
   </div>`;
+}
+
+/* the Podium Finish badge: earned the first week a member finishes in Grind of the Week's top three
+   (the server keeps that week and place), announced once per browser */
+const PODIUM_KEY = 'iamunemployed-podium-seen:';
+const podiumWhen = p => `#${fmt(p.rank)} in the week of ${shortDay(p.week)}`;
+function podiumBadgeLine() {
+  const p = S.podium;
+  return `<p class="hint podium-badge">${p && /^\d{4}-\d{2}-\d{2}$/.test(String(p.week))
+    ? `<b>Podium Finish badge earned</b>: ${esc(podiumWhen(p))}.`
+    : 'Finish a week in the top three to earn the <b>Podium Finish</b> badge.'}</p>`;
+}
+// The toast line the first time this browser sees the badge, then never again.
+function podiumNews() {
+  const p = S.podium;
+  // Calm mode hides the leaderboards, so the news waits until it is off.
+  if (S.calm || !p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.week))) return '';
+  const key = PODIUM_KEY + S.nick.toLowerCase();
+  try {
+    if (localStorage.getItem(key) === p.week) return '';
+    localStorage.setItem(key, p.week);
+  } catch (e) { return ''; }
+  return `Badge unlocked: Podium Finish, for ${podiumWhen(p)} on Grind of the Week. Somewhere a recruiter is still “reviewing your profile”.`;
 }
 
 function rowHTML(rk, nick, pill, right, me, onlyYou, extra) {
@@ -1397,7 +1422,7 @@ function meHTML() {
   const badges = BADGES.map(b => {
     const got = earned.has(b.id);
     let state;
-    if (got) state = '<span class="state">Earned</span>';
+    if (got) state = `<span class="state">Earned${b.id === 'podium' && S.podium && /^\d{4}-\d{2}-\d{2}$/.test(String(S.podium.week)) ? ` · ${esc(podiumWhen(S.podium))}` : ''}</span>`;
     else if (b.claim) state = `<button class="btn small ghost" data-action="claim" data-badge="${b.id}" data-k="claim-${b.id}">It happened to me</button>`;
     else if (b.prog) { const [n, m] = b.prog(); state = `<div class="bar" aria-hidden="true"><i style="width:${Math.round((n / m) * 100)}%"></i></div><span class="state">${n} / ${m}</span>`; }
     else if (b.soon) state = '<span class="state">Comes with referrals</span>';
@@ -1833,10 +1858,11 @@ function enterApp(me) {
   $('#scr-splash').hidden = true;
   UI.newSupport = supportSince();
   render();
+  const podium = podiumNews();
   if (UI.newSupport) {
     const n = supportCount(UI.newSupport);
-    toast(`Since your last visit, other members left ${fmt(n)} ${n === 1 ? 'reaction' : 'reactions'} on your posts: ${supportList(UI.newSupport)}.${S.calm ? '' : ' Faster than any recruiter.'}`);
-  }
+    toast(`Since your last visit, other members left ${fmt(n)} ${n === 1 ? 'reaction' : 'reactions'} on your posts: ${supportList(UI.newSupport)}.${S.calm ? '' : ' Faster than any recruiter.'}${podium ? ' ' + podium : ''}`);
+  } else if (podium) toast(podium);
 }
 function showCode(code, isNew) {
   const d = days();
