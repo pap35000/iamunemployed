@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-22: Recent searches. Members who search the Feed see their last five searches as chips under the search box, remembered only on their device, and can tap one to run it again or clear them all.
 - 2026-12-21: Podium Finish badge. Members who finish a week of Grind of the Week in the top three earn a new Podium Finish badge, shown with that week and place on the Me tab and under Last week’s podium, with a one-time toast when it arrives.
 - 2026-12-20: Catch-up answers on the day. Members who practice a missed Daily Decoder phrase in Catch up now see how members answered it on that day, with a bar per meaning, their own practice pick marked and how many got it right.
 - 2026-12-19: Goal card. Members who reach their weekly application goal can tap Make a goal card on the Queue tab to get a shareable card with this week’s count and the day they got there, and copy a caption to post with it.
@@ -53,8 +54,8 @@ One new member-visible feature ships at a time. Newest first.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - A Jump to my posts link in the new-support toast that opens the Mine chip.
 - Remember the last category a member posted in and suggest it next time.
-- Recent Feed searches to tap again, remembered only on the device.
 - A Decoder accuracy line on the Me tab: how often you beat the crowd on the day.
 - Count Rejection Bingo lines won across months on the Me tab.
 - Outcomes per week: a small chart of interviews and rejections week by week.
+- Show recent searches in the / shortcut so desktop members can arrow through them.
 - A podium count on the Me tab: how many weeks you finished in the Grind top three.

@@ -1191,6 +1191,30 @@ function searchHTML() {
     <p class="err" role="alert" hidden></p>
   </form>`;
 }
+/* the member's last few Feed searches, remembered only in this browser so they can tap one again */
+const RECENT_KEY = 'iamunemployed-recent-searches:';
+const RECENT_KEEP = 5;
+const recentKey = () => RECENT_KEY + S.nick.toLowerCase();
+function recentSearches() {
+  let v;
+  try { v = JSON.parse(localStorage.getItem(recentKey()) || '[]'); } catch (e) { v = []; }
+  if (!Array.isArray(v)) return [];
+  const seen = new Set();
+  return v.map(cleanSearch).filter(q => Array.from(q).length >= SEARCH_MIN && !seen.has(q.toLowerCase()) && seen.add(q.toLowerCase())).slice(0, RECENT_KEEP);
+}
+function rememberSearch(q) {
+  const keep = [q, ...recentSearches().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, RECENT_KEEP);
+  try { localStorage.setItem(recentKey(), JSON.stringify(keep)); } catch (e) { /* storage unavailable */ }
+}
+function forgetRecentSearches() { try { localStorage.removeItem(recentKey()); } catch (e) { /* storage unavailable */ } }
+// Under the search box while no search is on: the recent searches as chips, and a way to clear them.
+function recentSearchesHTML() {
+  if (UI.q) return '';
+  const list = recentSearches();
+  if (!list.length) return '';
+  const chips = list.map((q, i) => `<button class="chip" data-action="search-again" data-i="${i}" data-k="recent-${i}" aria-label="Search again for ${esc(q)}">${esc(q)}</button>`).join('');
+  return `<div class="recent-searches" data-k="recent-searches"><span class="hint" id="recent-label">Recent searches</span><div class="chips" role="group" aria-labelledby="recent-label">${chips}</div><button class="tool" data-action="recent-clear" data-k="recent-clear">Clear recent</button></div>`;
+}
 // Over the results: what was searched, where, and a way back to the whole feed.
 function searchNoteHTML(n, more) {
   const where = UI.cat === 'All' ? '' : UI.cat === MINE ? ' in your posts' : ` in ${UI.cat}`;
@@ -1245,6 +1269,7 @@ function feedHTML() {
   }
   return `<button class="compose-btn" data-action="open-compose" data-k="open-compose"><span class="av ${avClass(S.nick)}" aria-hidden="true">${esc(initials(S.nick))}</span><span>Share something with the queue…</span></button>
   ${searchHTML()}
+  ${recentSearchesHTML()}
   <div class="chips scroll" role="group" aria-label="Show posts">${chips}</div>
   ${body}`;
 }
@@ -1793,7 +1818,13 @@ function onSearch(form) {
   const i = $('#feed-q', form);
   const q = cleanSearch(i.value);
   if (q && Array.from(q).length < SEARCH_MIN) return formError(form, `Type at least ${SEARCH_MIN} characters to search.`, '#feed-q');
-  i.value = q;
+  runSearch(q);
+}
+// Runs a search from the box or from a recent-search chip, and remembers it on this device.
+function runSearch(q) {
+  const i = $('#feed-q');
+  if (i) i.value = q;
+  if (q) rememberSearch(q);
   UI.q = q;
   UI.searchJump = !!q;
   render();
@@ -1939,6 +1970,7 @@ function onDelete(form) {
     forgetFeedSeen();
     forgetMineSeen();
     forgetCatchup();
+    forgetRecentSearches();
     closeAll();
     forget();
     showPane('ob-1');
@@ -2054,6 +2086,16 @@ const A = {
     if (i) i.value = '';
     render();
     focusKey('feed-q');
+  },
+  'search-again'(el) {
+    const q = recentSearches()[Number(el.dataset.i)];
+    if (q) runSearch(q);
+  },
+  'recent-clear'() {
+    forgetRecentSearches();
+    render();
+    focusKey('feed-q');
+    toast('Recent searches cleared from this device.');
   },
   'more-posts'() {
     const f = DATA.feed;
