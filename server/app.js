@@ -8,6 +8,7 @@
 //   POST   /api/auth/logout
 //   GET    /api/me                        the signed-in member
 //   PATCH  /api/me                        settings         {publicBoard, calm, mentor, country, industry, weekGoal}
+//                                        (me.goalStreak: weeks in a row with the goal met {current, best, thisWeek})
 //   DELETE /api/me                        delete account   {nick}
 //   PUT    /api/me/game                   bingo and badges {bingo, claimed}
 //   GET    /api/me/export                 everything stored about the member, as a file
@@ -341,7 +342,13 @@ async function loadMe(ctx, userId) {
     db.prepare('SELECT day FROM decoder WHERE user_id = ?1 AND day <= ?2 ORDER BY day').bind(userId, today),
     // Last week's moves and finish on Grind of the Week, for the Podium Finish badge.
     db.prepare(`SELECT (${LAST_WEEK}) AS n`).bind(userId, addDays(week, -7), week),
-    db.prepare(LAST_AHEAD).bind(userId, addDays(week, -7), week)
+    db.prepare(LAST_AHEAD).bind(userId, addDays(week, -7), week),
+    // The goal carries over into a new week, then each week with a goal is checked against its applications.
+    db.prepare(`INSERT OR IGNORE INTO week_goals (user_id, week, goal)
+      SELECT id, ?2, week_goal FROM users WHERE id = ?1 AND week_goal > 0`).bind(userId, week),
+    db.prepare(`SELECT g.week, g.goal, (SELECT COALESCE(SUM(m.n), 0) FROM moves m WHERE m.user_id = g.user_id
+      AND m.kind = 'applied' AND m.day >= g.week AND m.day < date(g.week, '+7 days')) AS n
+      FROM week_goals g WHERE g.user_id = ?1 AND g.week <= ?2 ORDER BY g.week`).bind(userId, week)
   ]);
   const rows = i => r[i].results;
   const u = rows(0)[0];
@@ -413,11 +420,31 @@ async function loadMe(ctx, userId) {
     decoderBest: decoderRuns(rows(20), today).best,
     // Private to the member: the first week they finished in Grind of the Week's top three.
     podium,
+    // Private to the member: weeks in a row with the application goal met, and the longest run ever.
+    goalStreak: goalRuns(rows(24), week),
     peak: Math.max(u.escaped ? 0 : queueDays, rows(6)[0].n),
     cheers: rows(10)[0].n,
     grindRank: rows(9)[0].n + 1,
     admin: isAdmin(ctx.env, u.nick_key)
   };
+}
+
+// Runs of consecutive weeks with the goal met, oldest first. This week counts once met,
+// and does not break the run while it is still going.
+function goalRuns(rows, week) {
+  let best = 0, run = 0, prev = null, thisWeek = false;
+  for (const { week: w, goal, n } of rows) {
+    if (!isYmd(w) || !(goal > 0) || n < goal) {
+      if (w !== week) { run = 0; prev = null; }
+      continue;
+    }
+    run = prev && diffDays(prev, w) === 7 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = w;
+    if (w === week) thisWeek = true;
+  }
+  const alive = prev && (prev === week || diffDays(prev, week) === 7);
+  return { current: alive ? run : 0, best, thisWeek };
 }
 
 async function getMe(ctx) {
@@ -449,7 +476,17 @@ async function updateMe(ctx) {
     set('week_goal', goal);
   }
   if (!sets.length) fail(400, 'bad_input', 'Nothing to change.');
-  await db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?1`).bind(user.id, ...values).run();
+  const update = db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?1`).bind(user.id, ...values);
+  if ('weekGoal' in body) {
+    // This week's goal follows the change; a cleared goal leaves this week without one.
+    const week = weekStart(ctx.today);
+    await db.batch([update, body.weekGoal > 0
+      ? db.prepare(`INSERT INTO week_goals (user_id, week, goal) VALUES (?1, ?2, ?3)
+        ON CONFLICT (user_id, week) DO UPDATE SET goal = excluded.goal`).bind(user.id, week, body.weekGoal)
+      : db.prepare('DELETE FROM week_goals WHERE user_id = ?1 AND week = ?2').bind(user.id, week)]);
+  } else {
+    await update.run();
+  }
   return { me: await loadMe(ctx, user.id) };
 }
 
@@ -496,14 +533,15 @@ async function saveGame(ctx) {
 async function exportMe(ctx) {
   const { db, user, now } = ctx;
   const id = user.id;
-  const [checkins, moves, posts, reactions, escapes, votes, decoded] = await db.batch([
+  const [checkins, moves, posts, reactions, escapes, votes, decoded, goals] = await db.batch([
     db.prepare('SELECT day, mood FROM checkins WHERE user_id = ?1 ORDER BY day').bind(id),
     db.prepare('SELECT day, kind, n FROM moves WHERE user_id = ?1 ORDER BY day, kind').bind(id),
     db.prepare('SELECT id, kind, cat, body, anon, days, hidden, created_at FROM posts WHERE user_id = ?1 ORDER BY id').bind(id),
     db.prepare('SELECT post_id, kind FROM reactions WHERE user_id = ?1 ORDER BY post_id').bind(id),
     db.prepare('SELECT id, days, role, wall, day FROM escapes WHERE user_id = ?1 ORDER BY id').bind(id),
     db.prepare('SELECT week, ad FROM votes WHERE user_id = ?1 ORDER BY week').bind(id),
-    db.prepare('SELECT day, pick FROM decoder WHERE user_id = ?1 ORDER BY day').bind(id)
+    db.prepare('SELECT day, pick FROM decoder WHERE user_id = ?1 ORDER BY day').bind(id),
+    db.prepare('SELECT week, goal FROM week_goals WHERE user_id = ?1 ORDER BY week').bind(id)
   ]);
   const iso = ms => new Date(ms).toISOString();
   const data = {
@@ -537,7 +575,8 @@ async function exportMe(ctx) {
     reactions: reactions.results.map(x => ({ post: x.post_id, reaction: x.kind })),
     escapes: escapes.results.map(e => ({ escapeeNumber: e.id, daysInQueue: e.days, role: e.role, onTheWall: !!e.wall, day: e.day })),
     unicornVotes: votes.results,
-    decoderAnswers: decoded.results
+    decoderAnswers: decoded.results,
+    weeklyGoals: goals.results
   };
   const fileName = 'iamunemployed-' + (user.nick_key.replace(/[^a-z0-9_.-]/g, '') || 'account') + '.json';
   return new Response(JSON.stringify(data, null, 2), {
@@ -564,6 +603,7 @@ async function deleteMe(ctx) {
     db.prepare('DELETE FROM escapes WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM votes WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM decoder WHERE user_id = ?1').bind(id),
+    db.prepare('DELETE FROM week_goals WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM users WHERE id = ?1').bind(id)
   ]);

@@ -330,6 +330,7 @@ function goalHTML() {
     return `<div class="block">
     <h2>This week’s goal</h2>
     <p class="hint">Pick how many applications you want to send this week. A number you choose beats an inbox that chooses for you.</p>
+    ${goalStreakHTML()}
     <button class="btn ghost small" data-action="goal-edit" data-k="goal-edit">Set a weekly goal</button>
   </div>`;
   }
@@ -345,6 +346,7 @@ function goalHTML() {
     </div>
     ${goalWeekHTML()}
     <p class="hint">${esc(msg)}</p>
+    ${goalStreakHTML()}
     <div class="row wrap">${done && !S.calm ? '<button class="btn small joke" data-action="open-goal-share" data-k="open-goal-share" aria-haspopup="dialog">Make a goal card</button>' : ''}<button class="btn ghost small" data-action="goal-edit" data-k="goal-edit">Change goal</button></div>
   </div>`;
 }
@@ -359,6 +361,21 @@ function goalReachedDay() {
     if (sum >= g) return day;
   }
   return null;
+}
+
+/* weeks in a row with the goal met, counted by the server from each week's own goal */
+const weeksText = n => `${n} ${n === 1 ? 'week' : 'weeks'}`;
+function goalStreakHTML() {
+  const gs = S.goalStreak || {current: 0, best: 0, thisWeek: false}, cur = gs.current || 0, best = gs.best || 0;
+  if (!S.weekGoal) {
+    return best ? `<p class="hint goal-streak">Your best goal streak: <b>${weeksText(best)}</b> in a row. Set a goal to start a new one.</p>` : '';
+  }
+  let line;
+  if (!cur) line = best ? `Your last goal streak ended. Your best is ${weeksText(best)}; reach this week’s goal to start again.` : 'Reach this week’s goal to start a goal streak.';
+  else if (gs.thisWeek) line = cur >= best && cur > 1 ? 'Your longest run yet. Consistency: the one skill no job ad asks you to prove.' : (cur === 1 ? 'This week counts. Keep it going next week.' : `Best: ${weeksText(best)}.`);
+  else line = `Reach this week’s goal to make it ${weeksText(cur + 1)}.${best > cur ? ` Best: ${weeksText(best)}.` : ''}`;
+  return `<p class="goal-streak"><span class="sr">Goal streak: </span>${cur ? `<b>${fmt(cur)}</b> <span>${cur === 1 ? 'week' : 'weeks'} in a row</span>` : '<span>No goal streak yet</span>'}</p>
+    <p class="hint">${esc(line)}</p>`;
 }
 
 /* this week's applications day by day under the goal, and the pace still needed */
@@ -2034,7 +2051,11 @@ const A = {
       const before = S.grindRank, appliedBefore = S.weekApplied || 0, streakBefore = S.streak || 0, rec = streakSnap(), dayRec = recordSnap();
       const names = await withBadges(async () => setMe((await api('/moves', 'POST', {kind: k})).me));
       let msg = k === 'ghosted' ? `Ghosting logged. Ghost Whisperer ${Math.min(S.totals.ghosted, 10)}/10.` : MOVE_TOAST[k];
-      if (S.weekGoal && appliedBefore < S.weekGoal && S.weekApplied >= S.weekGoal) msg += ' Weekly goal reached!';
+      if (S.weekGoal && appliedBefore < S.weekGoal && S.weekApplied >= S.weekGoal) {
+        msg += ' Weekly goal reached!';
+        const run = S.goalStreak ? S.goalStreak.current : 0;
+        if (run > 1) msg += ` That’s ${weeksText(run)} in a row.`;
+      }
       if (!S.calm && S.grindRank < before) msg += ` You’re now #${S.grindRank} on Grind of the Week.`;
       msg += newRecordMsg(rec) + newDayRecordMsg(dayRec);
       delete DATA.boards.grind;

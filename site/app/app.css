@@ -321,6 +321,11 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .goal-week li.on b{color:var(--ink)}
 .goal-week li.today{border-color:var(--ink)}
 .goal-week li.ahead{border-style:dashed}
+.goal-streak{margin:12px 0 0;display:flex;align-items:baseline;gap:6px}
+.goal-streak b{font:700 22px/1 var(--f-mono);font-variant-numeric:tabular-nums}
+.goal-streak span{font:700 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+p.hint.goal-streak{display:block;font:inherit}
+p.hint.goal-streak b{font:inherit;font-weight:700}
 .goal-week .d{font:600 10px/1 var(--f-mono);color:var(--muted)}
 .mood-strip ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}
 .mood-strip li{display:flex;min-width:0}

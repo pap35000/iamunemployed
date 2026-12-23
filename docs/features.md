@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-23: Goal streak. Members with a weekly application goal see on the Queue tab how many weeks in a row they reached it and their best run, with a note in the move toast when this week extends the streak.
 - 2026-12-22: Recent searches. Members who search the Feed see their last five searches as chips under the search box, remembered only on their device, and can tap one to run it again or clear them all.
 - 2026-12-21: Podium Finish badge. Members who finish a week of Grind of the Week in the top three earn a new Podium Finish badge, shown with that week and place on the Me tab and under Last week’s podium, with a one-time toast when it arrives.
 - 2026-12-20: Catch-up answers on the day. Members who practice a missed Daily Decoder phrase in Catch up now see how members answered it on that day, with a bar per meaning, their own practice pick marked and how many got it right.
@@ -49,7 +50,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Ideas
 
-- Goal streak: weeks in a row with the application goal met, plus a badge (needs a stored goal per week).
+- A Goal Getter badge for reaching the weekly application goal 4 weeks in a row.
 - Mention Make a goal card in the toast the moment the weekly goal is reached.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - A Jump to my posts link in the new-support toast that opens the Mine chip.

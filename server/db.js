@@ -151,6 +151,17 @@ const MIGRATIONS = [
   [
     'ALTER TABLE users ADD COLUMN podium_week TEXT',
     'ALTER TABLE users ADD COLUMN podium_rank INTEGER'
+  ],
+
+  // Step 6: the weekly application goal each week had (week = its Monday), for the goal streak.
+  // A row appears when a member sets a goal, and the goal carries over to each new week they open the app.
+  [
+    `CREATE TABLE IF NOT EXISTS week_goals (
+      user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      week TEXT NOT NULL,
+      goal INTEGER NOT NULL,
+      PRIMARY KEY (user_id, week)
+    )`
   ]
 ];
 

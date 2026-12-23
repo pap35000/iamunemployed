@@ -93,7 +93,7 @@ await test('without a database: a clear 503', async () => {
 await test('the first request creates the tables', async () => {
   const r = await new Member().get('/health');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data, { ok: true, schema: 5 });
+  assert.deepEqual(r.data, { ok: true, schema: 6 });
   const tables = db.query("SELECT name AS n FROM sqlite_master WHERE type = 'table'").map(t => t.n);
   for (const t of ['meta', 'users', 'sessions', 'checkins', 'moves', 'escapes', 'posts', 'reactions', 'reports', 'votes', 'rate_limits']) {
     assert.ok(tables.includes(t), t);
@@ -269,6 +269,52 @@ await test('a weekly application goal is saved, checked and counted', async () =
   assert.equal((await alice.patch('/me', { weekGoal: 0 })).data.me.weekGoal, 0, 'the goal can be cleared');
 });
 
+await test('the goal streak counts weeks in a row with the application goal met', async () => {
+  const m = new Member();
+  await join(m, 'GoalGetter_5', { publicBoard: false, startDate: ymd(START - 60 * DAY) });
+  assert.deepEqual((await m.get('/me')).data.me.goalStreak, { current: 0, best: 0, thisWeek: false }, 'no goal, no streak');
+  const apply = async times => { for (let i = 0; i < times; i++) await m.post('/moves', { kind: 'applied' }); };
+  m.now = START - 14 * DAY;
+  await m.patch('/me', { weekGoal: 2 });
+  await apply(2);
+  assert.deepEqual((await m.get('/me')).data.me.goalStreak, { current: 1, best: 1, thisWeek: true });
+  m.now = START - 7 * DAY;
+  let gs = (await m.get('/me')).data.me.goalStreak;
+  assert.deepEqual(gs, { current: 1, best: 1, thisWeek: false }, 'the goal carries over and an open week keeps the run');
+  await apply(2);
+  m.now = START;
+  gs = (await m.get('/me')).data.me.goalStreak;
+  assert.deepEqual(gs, { current: 2, best: 2, thisWeek: false });
+  await apply(2);
+  assert.deepEqual((await m.get('/me')).data.me.goalStreak, { current: 3, best: 3, thisWeek: true });
+  gs = (await m.patch('/me', { weekGoal: 5 })).data.me.goalStreak;
+  assert.deepEqual(gs, { current: 2, best: 2, thisWeek: false }, 'a raised goal applies to this week');
+  gs = (await m.patch('/me', { weekGoal: 0 })).data.me.goalStreak;
+  assert.deepEqual(gs, { current: 2, best: 2, thisWeek: false }, 'a cleared goal leaves this week out');
+  const id = db.query("SELECT id FROM users WHERE nick_key = 'goalgetter_5'")[0].id;
+  assert.equal(count('SELECT COUNT(*) AS n FROM week_goals WHERE user_id = ?1', id), 2);
+  assert.equal((await m.patch('/me', { weekGoal: 51 })).status, 400);
+  assert.equal(count('SELECT COUNT(*) AS n FROM week_goals WHERE user_id = ?1', id), 2, 'a bad goal stores nothing');
+  const exported = (await m.get('/me/export')).data.weeklyGoals;
+  assert.deepEqual(exported.map(g => g.goal), [2, 2]);
+
+  // A week that ends short of its goal breaks the run.
+  const b = new Member();
+  await join(b, 'GoalBreaker_6', { publicBoard: false, startDate: ymd(START - 60 * DAY) });
+  b.now = START - 14 * DAY;
+  await b.patch('/me', { weekGoal: 1 });
+  await b.post('/moves', { kind: 'applied' });
+  b.now = START - 7 * DAY;
+  await b.get('/me');
+  b.now = START;
+  assert.deepEqual((await b.get('/me')).data.me.goalStreak, { current: 0, best: 1, thisWeek: false });
+  await b.post('/moves', { kind: 'applied' });
+  assert.deepEqual((await b.get('/me')).data.me.goalStreak, { current: 1, best: 1, thisWeek: true });
+  const bid = db.query("SELECT id FROM users WHERE nick_key = 'goalbreaker_6'")[0].id;
+  assert.equal((await b.del('/me', { nick: 'GoalBreaker_6' })).status, 200);
+  assert.equal(count('SELECT COUNT(*) AS n FROM week_goals WHERE user_id = ?1', bid), 0, 'deleting the account removes its goals');
+});
+
 await test('the last interview day is tracked for the member', async () => {
   const m = new Member();
   await join(m, 'Interviewee_4', { publicBoard: false, startDate: ymd(START - 60 * DAY) });
@@ -395,7 +441,7 @@ await test('the best-streak step fills in existing members from their last strea
   db.query('ALTER TABLE users DROP COLUMN best_streak');
   db.query("UPDATE meta SET value = '2' WHERE key = 'schema'");
   forgetSchema();
-  assert.deepEqual((await new Member().get('/health')).data, { ok: true, schema: 5 });
+  assert.deepEqual((await new Member().get('/health')).data, { ok: true, schema: 6 });
   const row = db.query('SELECT streak, last_checkin, best_streak, best_streak_day FROM users WHERE id = ?1', id)[0];
   assert.equal(row.best_streak, row.streak);
   assert.equal(row.best_streak_day, row.last_checkin);
