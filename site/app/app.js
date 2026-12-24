@@ -1450,7 +1450,7 @@ function funHTML() {
   <p class="hint">Tap everything that happened to you this month. Get a full line to win.</p>
   ${bingoReachHTML(reach, win.length > 0)}
   <div class="bingo">${cells}</div>
-  ${win.length ? `<div class="block win-banner"><strong>BINGO!</strong><p class="hint">A full line of corporate nonsense. Share it with the queue.</p><button class="btn" data-action="copy-bingo" data-k="copy-bingo">Copy caption</button></div>` : ''}
+  ${win.length ? `<div class="block win-banner"><strong>BINGO!</strong><p class="hint">A full line of corporate nonsense. Share it with the queue.</p><div class="row wrap"><button class="btn" data-action="open-bingo-share" data-k="open-bingo-share" aria-haspopup="dialog">Make a card</button><button class="btn ghost" data-action="copy-bingo" data-k="copy-bingo">Copy caption</button></div></div>` : ''}
   <button class="btn ghost" data-action="bingo-new" data-k="bingo-new">New card</button>`;
 }
 
@@ -1689,6 +1689,20 @@ function bingoCaption() {
   const line = winningLines()[0] || [];
   const items = line.map(i => S.bingo.order[i]).filter(pi => pi !== FREE).map(pi => PHRASES[pi].replace(/­/g, ''));
   return `BINGO! Rejection Bingo, ${month} edition: ${items.join(' / ')}. #iAmUnemployed`;
+}
+// The Rejection Bingo card, once a line is won: the card's marks as a small grid, the winning line spelled out.
+const bingoShout = n => (n >= 10 ? 'Blackout BINGO!' : n === 3 ? 'Triple BINGO!' : n === 2 ? 'Double BINGO!' : n > 3 ? `${n}-line BINGO!` : 'BINGO!');
+function renderBingoCard() {
+  const win = winningLines();
+  if (S.calm || !win.length) return false;
+  const month = new Date().toLocaleString('en-US', {month: 'long', year: 'numeric'}).toUpperCase();
+  const winCells = new Set(win.flat()), marks = S.bingo.marks;
+  const marked = new Set([...marks, FREE_AT]).size;
+  const grid = S.bingo.order.map((pi, idx) => `<i class="${pi === FREE ? 'free' : marks.includes(idx) ? 'on' : ''}${winCells.has(idx) ? ' win' : ''}"></i>`).join('');
+  const items = win[0].map(i => S.bingo.order[i]).filter(pi => pi !== FREE).map(pi => `<li>${esc(PHRASES[pi])}</li>`).join('');
+  const label = win.length > 1 ? `One of ${win.length} winning lines:` : 'The winning line:';
+  $('#bingo-card').innerHTML = `<div class="meme-card bingo-card"><span class="top">${esc(`REJECTION BINGO · ${month}`)}</span><span class="big">${esc(bingoShout(win.length))}</span><span class="bc-body"><span class="bc-grid" aria-hidden="true">${grid}</span><span class="bc-line"><small>${esc(label)}</small><ul>${items}</ul></span></span><span class="foot"><span>${esc(`${marked} of 16 marked`)}</span><span>#iAmUnemployed</span></span></div>`;
+  return true;
 }
 // The Daily Decoder card and caption, for after today's pick. They show the phrase and its real meaning.
 function decoderToday() {
@@ -2250,7 +2264,8 @@ const A = {
     render();
     saveBingo();
   },
-  'copy-bingo'() { copyText(bingoCaption()); },
+  'copy-bingo'() { if (winningLines().length) copyText(bingoCaption()); },
+  'open-bingo-share'() { if (renderBingoCard()) openOv('ov-bingo-share'); },
   'bingo-new'() { S.bingo.order = bingoOrder(true); S.bingo.marks = [FREE_AT]; toast('Fresh card. Good luck out there.'); render(); saveBingo(); },
   claim(el) {
     const b = BADGES.find(x => x.id === el.dataset.badge);

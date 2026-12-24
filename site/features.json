@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-24", "area": "fun", "name": "Bingo card", "text": "Won a line in Rejection Bingo? Tap Make a card to get a shareable card with your marked squares and the winning line."},
     {"date": "2026-12-23", "area": "queue", "name": "Goal streak", "text": "See how many weeks in a row you reached your weekly application goal, and your best run, right under the goal on the Queue tab."},
     {"date": "2026-12-22", "area": "feed", "name": "Recent searches", "text": "Your last five Feed searches wait as chips under the search box, kept only on your device. Tap one to search again, or clear them."},
     {"date": "2026-12-21", "area": "boards", "name": "Podium Finish badge", "text": "Finish a week of Grind of the Week in the top three and you earn the Podium Finish badge, with the week and your place."},

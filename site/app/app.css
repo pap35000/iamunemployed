@@ -291,6 +291,18 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .goal-card{aspect-ratio:auto;min-height:280px;border-top:6px solid var(--ticket)}
 .goal-card .big{display:flex;flex-direction:column;gap:10px}
 .goal-card .sub{font:500 14px/1.4 var(--f-body);opacity:.85}
+.bingo-card{aspect-ratio:auto;min-height:300px;border-top:6px solid var(--escape)}
+.bingo-card .big{font-size:30px;line-height:1}
+.bc-body{display:flex;gap:14px;align-items:center}
+.bc-grid{flex:0 0 112px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bc-grid i{aspect-ratio:1/1;border-radius:5px;border:1.5px solid currentColor;opacity:.35}
+.bc-grid i.on,.bc-grid i.free{background:var(--ticket);border-color:var(--ticket);opacity:1}
+.bc-grid i.free{background:currentColor;border-color:currentColor}
+.bc-grid i.win{box-shadow:0 0 0 2px var(--escape);opacity:1}
+.bc-line{min-width:0;display:flex;flex-direction:column;gap:4px}
+.bc-line small{font:700 10px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.bc-line ul{margin:0;padding:0 0 0 16px;font:700 14px/1.3 var(--f-body);overflow-wrap:anywhere}
+.bc-line li+li{margin-top:3px}
 .votes{width:100%;display:flex;flex-direction:column;gap:5px}
 .votes span{font-size:12.5px;color:var(--muted)}
 .ad.voted .bar i{background:var(--escape)}
