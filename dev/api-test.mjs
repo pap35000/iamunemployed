@@ -244,6 +244,28 @@ await test('personal records: busiest day, most applications in a day and busies
   assert.ok(!JSON.stringify((await other.get('/boards/grind')).data).includes('records'), 'boards never carry records');
 });
 
+await test('the activity calendar holds moves per day for the last 12 weeks, privately', async () => {
+  const m = new Member();
+  await join(m, 'Calendar_9', { publicBoard: false, startDate: ymd(START - 120 * DAY) });
+  assert.deepEqual((await m.get('/me')).data.me.activity, [], 'nothing logged yet');
+  const from = ymd(Date.parse(weekStart(TODAY)) - 77 * DAY);
+  for (const [ago, kind] of [[100, 'applied'], [40, 'applied'], [40, 'rejected'], [3, 'coffee'], [0, 'applied'], [0, 'applied']]) {
+    m.now = START - ago * DAY;
+    assert.equal((await m.post('/moves', { kind })).status, 200);
+  }
+  m.now = START;
+  let me = (await m.get('/me')).data.me;
+  const want = [[40, 2], [3, 1], [0, 2]].map(([ago, n]) => ({ day: ymd(START - ago * DAY), n })).filter(a => a.day >= from);
+  assert.deepEqual(me.activity, want, 'daily totals, oldest first, from the Monday 11 weeks back');
+  assert.ok(me.activity.every(a => a.day >= from && a.day <= TODAY), 'nothing older than the window');
+  me = (await m.del('/moves', { kind: 'applied' })).data.me;
+  assert.deepEqual(me.activity.at(-1), { day: TODAY, n: 1 }, 'undoing a move updates today');
+  const other = new Member();
+  await join(other, 'Peeker_11', { publicBoard: false });
+  assert.deepEqual((await other.get('/me')).data.me.activity, [], 'another member sees only their own (empty) calendar');
+  assert.ok(!JSON.stringify((await other.get('/boards/grind')).data).includes('activity'), 'boards never carry the calendar');
+});
+
 await test('moves add up for today, this week and in total', async () => {
   for (let i = 0; i < 3; i++) await alice.post('/moves', { kind: 'applied' });
   const me = (await alice.post('/moves', { kind: 'rejected' })).data.me;

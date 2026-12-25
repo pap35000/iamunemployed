@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-25: Activity calendar. Members can see their moves for the last 12 weeks on the Me tab as a calendar of shaded squares, one per day, with totals, their longest run of active days and busiest weekday, and tap a week to see its moves day by day.
 - 2026-12-24: Bingo card. Members who win a line in Rejection Bingo can tap Make a card on the Fun tab to get a shareable card with their marked squares as a small grid, the winning line spelled out and how many lines they have, and copy a caption to post with it.
 - 2026-12-23: Goal streak. Members with a weekly application goal see on the Queue tab how many weeks in a row they reached it and their best run, with a note in the move toast when this week extends the streak.
 - 2026-12-22: Recent searches. Members who search the Feed see their last five searches as chips under the search box, remembered only on their device, and can tap one to run it again or clear them all.
@@ -58,6 +59,6 @@ One new member-visible feature ships at a time. Newest first.
 - Remember the last category a member posted in and suggest it next time.
 - A Decoder accuracy line on the Me tab: how often you beat the crowd on the day.
 - Count Rejection Bingo lines won across months on the Me tab.
-- Outcomes per week: a small chart of interviews and rejections week by week.
 - Show recent searches in the / shortcut so desktop members can arrow through them.
+- Let the activity calendar switch between all moves and applications only.
 - A podium count on the Me tab: how many weeks you finished in the Grind top three.

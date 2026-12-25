@@ -8,7 +8,8 @@
 //   POST   /api/auth/logout
 //   GET    /api/me                        the signed-in member
 //   PATCH  /api/me                        settings         {publicBoard, calm, mentor, country, industry, weekGoal}
-//                                        (me.goalStreak: weeks in a row with the goal met {current, best, thisWeek})
+//                                        (me.goalStreak: weeks in a row with the goal met {current, best, thisWeek};
+//                                        me.activity: moves per day for the last 12 weeks [{day, n}])
 //   DELETE /api/me                        delete account   {nick}
 //   PUT    /api/me/game                   bingo and badges {bingo, claimed}
 //   GET    /api/me/export                 everything stored about the member, as a file
@@ -60,6 +61,7 @@ const SEARCH_MAX = 40;     // characters of a feed search that count
 const FREE_CELL = 5;       // the bingo card's free square
 const GOAL_MAX = 50;       // highest weekly application goal
 const MOOD_DAYS = 14;      // days of mood history on the Me tab
+const ACTIVITY_WEEKS = 12; // weeks of daily move totals in the Me tab's activity calendar
 const REACTION_KINDS = [...new Set(Object.values(REACTIONS).flat())];
 
 const ROUTES = [
@@ -348,7 +350,10 @@ async function loadMe(ctx, userId) {
       SELECT id, ?2, week_goal FROM users WHERE id = ?1 AND week_goal > 0`).bind(userId, week),
     db.prepare(`SELECT g.week, g.goal, (SELECT COALESCE(SUM(m.n), 0) FROM moves m WHERE m.user_id = g.user_id
       AND m.kind = 'applied' AND m.day >= g.week AND m.day < date(g.week, '+7 days')) AS n
-      FROM week_goals g WHERE g.user_id = ?1 AND g.week <= ?2 ORDER BY g.week`).bind(userId, week)
+      FROM week_goals g WHERE g.user_id = ?1 AND g.week <= ?2 ORDER BY g.week`).bind(userId, week),
+    // Moves per day from the Monday ACTIVITY_WEEKS - 1 weeks back to today, for the activity calendar.
+    db.prepare(`SELECT day, SUM(n) AS n FROM moves WHERE user_id = ?1 AND day >= ?2 AND day <= ?3
+      GROUP BY day HAVING SUM(n) > 0 ORDER BY day`).bind(userId, addDays(week, -7 * (ACTIVITY_WEEKS - 1)), today)
   ]);
   const rows = i => r[i].results;
   const u = rows(0)[0];
@@ -422,6 +427,8 @@ async function loadMe(ctx, userId) {
     podium,
     // Private to the member: weeks in a row with the application goal met, and the longest run ever.
     goalStreak: goalRuns(rows(24), week),
+    // Private to the member: moves per day over the last ACTIVITY_WEEKS weeks, oldest first.
+    activity: rows(25).filter(a => isYmd(a.day)).map(a => ({ day: a.day, n: a.n })),
     peak: Math.max(u.escaped ? 0 : queueDays, rows(6)[0].n),
     cheers: rows(10)[0].n,
     grindRank: rows(9)[0].n + 1,

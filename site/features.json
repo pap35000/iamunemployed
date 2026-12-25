@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-25", "area": "me", "name": "Activity calendar", "text": "See your last 12 weeks of moves as a calendar of squares on the Me tab, with your longest run, and tap a week for its days."},
     {"date": "2026-12-24", "area": "fun", "name": "Bingo card", "text": "Won a line in Rejection Bingo? Tap Make a card to get a shareable card with your marked squares and the winning line."},
     {"date": "2026-12-23", "area": "queue", "name": "Goal streak", "text": "See how many weeks in a row you reached your weekly application goal, and your best run, right under the goal on the Queue tab."},
     {"date": "2026-12-22", "area": "feed", "name": "Recent searches", "text": "Your last five Feed searches wait as chips under the search box, kept only on your device. Tap one to search again, or clear them."},

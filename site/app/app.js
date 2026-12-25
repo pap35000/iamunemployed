@@ -183,7 +183,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', searchJump: false, catchupShow: null, outcomeSpan: 'all'};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', searchJump: false, catchupShow: null, outcomeSpan: 'all', actWeek: null};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -198,7 +198,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', searchJump: false, catchupShow: null, outcomeSpan: 'all'});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', searchJump: false, catchupShow: null, outcomeSpan: 'all', actWeek: null});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -663,6 +663,60 @@ function moodStripHTML() {
   const sel = UI.moodDay ? moodDayHTML(UI.moodDay, MOODS.find(([k]) => k === byDay.get(UI.moodDay))) : '';
   return `<h3 id="mood-h">Your last ${MOOD_DAYS} days</h3>
   <div class="block mood-strip"><ol aria-labelledby="mood-h">${cells.join('')}</ol><div id="mood-day-box" aria-live="polite">${sel}</div><p class="hint">${esc(hint)}</p></div>`;
+}
+
+/* the activity calendar on the Me tab: moves per day over the last 12 weeks, one column per week
+   (Monday on top). Tap a week to see its days. Private to the member, from me.activity. */
+const ACT_WEEKS = 12;
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const actLevel = (n, top) => (n > 0 ? Math.min(4, Math.max(1, Math.ceil((n / top) * 4))) : 0);
+const movesText = n => `${fmt(n)} ${n === 1 ? 'move' : 'moves'}`;
+function actWeekHTML(mon, byDay) {
+  const today = S.today.date;
+  const list = WEEKDAYS.map((w, i) => [w, addDays(mon, i)]).filter(([, day]) => day <= today);
+  const total = list.reduce((n, [, day]) => n + (byDay.get(day) || 0), 0);
+  const active = list.filter(([, day]) => byDay.get(day)).length;
+  const items = list.map(([w, day]) => `<li${byDay.get(day) ? ' class="on"' : ''}><span>${esc(w.slice(0, 3))}${day === today ? ' (today)' : ''}</span><b>${byDay.get(day) ? fmt(byDay.get(day)) : '–'}</b></li>`).join('');
+  return `<div class="act-week">
+    <p><b>${mon === addDays(lastMonday(), 7) ? 'This week' : 'Week of ' + esc(shortDay(mon))}</b> · ${total ? `${movesText(total)} on ${dayCount(active)}` : 'no moves logged'}</p>
+    <ul aria-label="Moves per day">${items}</ul>
+  </div>`;
+}
+function activityHTML() {
+  const today = S.today.date, thisMon = addDays(lastMonday(), 7), start = addDays(thisMon, -7 * (ACT_WEEKS - 1));
+  const byDay = new Map((S.activity || []).filter(a => a && /^\d{4}-\d{2}-\d{2}$/.test(String(a.day)) && a.n > 0 && a.day >= start && a.day <= today).map(a => [a.day, Number(a.n)]));
+  const top = Math.max(1, ...byDay.values());
+  if (UI.actWeek && (UI.actWeek < start || UI.actWeek > thisMon)) UI.actWeek = null;
+  const cols = [];
+  for (let w = 0; w < ACT_WEEKS; w++) {
+    const mon = addDays(start, 7 * w);
+    let sum = 0, cells = '';
+    for (let i = 0; i < 7; i++) {
+      const day = addDays(mon, i), n = day <= today ? byDay.get(day) || 0 : 0;
+      sum += n;
+      cells += `<span class="c l${actLevel(n, top)}${day === today ? ' today' : ''}${day > today ? ' future' : ''}"><i></i></span>`;
+    }
+    const label = `${mon === thisMon ? 'This week' : 'Week of ' + shortDay(mon)}: ${movesText(sum)}`;
+    cols.push(`<li><button type="button" data-action="act-week" data-week="${mon}" data-k="act-week-${mon}" aria-pressed="${UI.actWeek === mon}" aria-controls="act-week-box" aria-label="${esc(label)}" title="${esc(label)}">${cells}</button></li>`);
+  }
+  const total = [...byDay.values()].reduce((a, n) => a + n, 0);
+  // The longest run of days in a row with a move, and the weekday with the most moves.
+  let run = 0, best = 0;
+  for (let day = start; day <= today; day = addDays(day, 1)) { run = byDay.has(day) ? run + 1 : 0; best = Math.max(best, run); }
+  const perDow = [0, 0, 0, 0, 0, 0, 0];
+  for (const [day, n] of byDay) perDow[(parseYmd(day).getDay() + 6) % 7] += n;
+  const busiest = perDow.indexOf(Math.max(...perDow));
+  const hint = total
+    ? `${movesText(total)} on ${dayCount(byDay.size)} in the last ${ACT_WEEKS} weeks. Longest run: ${dayCount(best)} in a row. Your busiest weekday is ${WEEKDAYS[busiest]}.`
+    : `Log a move on the Queue tab and this calendar starts filling in, one square a day. Rejections count too.`;
+  const legend = [0, 1, 2, 3, 4].map(l => `<span class="c l${l}"><i></i></span>`).join('');
+  return `<h3 id="act-h">Your last ${ACT_WEEKS} weeks</h3>
+  <div class="block activity" role="group" aria-labelledby="act-h">
+    <div class="act-grid"><span class="act-days" aria-hidden="true"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span></span><ol aria-label="Moves per week, oldest first. Pick a week to see its days.">${cols.join('')}</ol></div>
+    <p class="act-legend" aria-hidden="true">Less ${legend} More</p>
+    <div id="act-week-box" aria-live="polite">${UI.actWeek ? actWeekHTML(UI.actWeek, byDay) : ''}</div>
+    <p class="hint">${esc(hint)}${total ? ' Tap a week to see its days.' : ''} Only you see this.${total ? ' <span class="joke">More consistent than any hiring timeline.</span>' : ''}</p>
+  </div>`;
 }
 
 /* the member's own Daily Decoder answers on the Me tab, private, and hidden with the games in calm mode */
@@ -1482,6 +1536,7 @@ function meHTML() {
   ${recordsHTML()}
   ${supportHTML()}
   ${moodStripHTML()}
+  ${activityHTML()}
   ${weekCompareHTML()}
   ${outcomesHTML()}
   ${decoderHistoryHTML()}
@@ -2111,6 +2166,7 @@ const A = {
   ladder() { UI.ladder = !UI.ladder; render(); },
   'esc-filter'(el) { UI.escFilter = el.dataset.f; render(); },
   'outcome-span'(el) { UI.outcomeSpan = el.dataset.span; render(); },
+  'act-week'(el) { const w = el.dataset.week; UI.actWeek = UI.actWeek === w ? null : w; render(); },
   'join-board'() { return saveSettings({publicBoard: true}, () => `You’re on the boards as ${S.nick}.`); },
   cat(el) { UI.cat = el.dataset.cat; render(); },
   'my-posts'() { UI.cat = MINE; go('feed'); },
