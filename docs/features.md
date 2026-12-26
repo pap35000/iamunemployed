@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-26: Saved post draft. Members who close the post sheet or the app before posting find their unfinished post, category and anonymous choice waiting next time, saved only on their device, with a Continue your draft button in the Feed and a two-tap Discard draft.
 - 2026-12-25: Activity calendar. Members can see their moves for the last 12 weeks on the Me tab as a calendar of shaded squares, one per day, with totals, their longest run of active days and busiest weekday, and tap a week to see its moves day by day.
 - 2026-12-24: Bingo card. Members who win a line in Rejection Bingo can tap Make a card on the Fun tab to get a shareable card with their marked squares as a small grid, the winning line spelled out and how many lines they have, and copy a caption to post with it.
 - 2026-12-23: Goal streak. Members with a weekly application goal see on the Queue tab how many weeks in a row they reached it and their best run, with a note in the move toast when this week extends the streak.

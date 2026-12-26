@@ -123,6 +123,7 @@
         <div class="field"><label for="composer-text">What’s on your mind?</label><textarea id="composer-text" maxlength="500" placeholder="A rejection, a win, a question, a rant. It all counts."></textarea></div>
         <div class="field"><label for="composer-cat">Category</label><select id="composer-cat"></select></div>
         <label class="set" for="composer-anon"><span><b>Post fully anonymously</b><small>Your nickname is hidden on this post.</small></span><input type="checkbox" class="switch" role="switch" id="composer-anon"></label>
+        <p class="hint draft-note" id="compose-draft" aria-live="polite" hidden><span id="compose-draft-msg">Draft saved on this device only.</span> <button class="tool" type="button" id="draft-discard" data-action="draft-discard">Discard draft</button></p>
         <p class="err" role="alert" hidden></p>
         <button class="btn wide" type="submit">Post</button>
       </form>

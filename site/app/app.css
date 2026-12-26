@@ -257,6 +257,10 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .recent-searches .hint{font-size:12.5px}
 .recent-searches .chip{min-height:32px;padding:5px 11px;max-width:100%;overflow-wrap:anywhere}
 .recent-searches .tool{min-height:32px}
+.draft-note{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:12.5px;margin:-4px 0 0}
+.draft-note .tool{min-height:32px;padding:4px 2px}
+.compose-btn .draft-label b{color:var(--ink);font-weight:700}
+.compose-btn .draft-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .meme-card{width:100%;max-width:100%;aspect-ratio:1/1;border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg)}
 .meme-card .top{font:700 11px var(--f-mono);letter-spacing:.1em;opacity:.8}
 .meme-card .big{font:900 22px/1.15 var(--f-body);overflow-wrap:anywhere}

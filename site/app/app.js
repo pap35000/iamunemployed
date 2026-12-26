@@ -1338,7 +1338,7 @@ function feedHTML() {
   if (shown && f.posts && f.more) {
     body += `<button class="btn ghost small more" data-action="more-posts" data-k="more-posts"${f.loadingMore ? ' disabled' : ''}>${f.loadingMore ? 'Loading…' : 'Show older posts'}</button>`;
   }
-  return `<button class="compose-btn" data-action="open-compose" data-k="open-compose"><span class="av ${avClass(S.nick)}" aria-hidden="true">${esc(initials(S.nick))}</span><span>Share something with the queue…</span></button>
+  return `<button class="compose-btn" data-action="open-compose" data-k="open-compose"><span class="av ${avClass(S.nick)}" aria-hidden="true">${esc(initials(S.nick))}</span>${composeLabelHTML(loadDraft())}</button>
   ${searchHTML()}
   ${recentSearchesHTML()}
   <div class="chips scroll" role="group" aria-label="Show posts">${chips}</div>
@@ -1660,6 +1660,56 @@ function composeHint(byCat = true) {
   const g = byCat && CAT_GUIDE[$('#composer-cat').value];
   $('#composer-text').placeholder = g ? g[1] : COMPOSE_HINT;
 }
+/* an unfinished post, kept only in this browser for this member so closing the sheet or the app does not lose it */
+const DRAFT_KEY = 'iamunemployed-draft:';
+const draftKey = () => DRAFT_KEY + S.nick.toLowerCase();
+function loadDraft() {
+  let v;
+  try { v = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) { v = null; }
+  if (!v || typeof v !== 'object' || typeof v.text !== 'string' || !v.text.trim()) return null;
+  return {text: v.text.slice(0, 500), cat: CATS.includes(v.cat) ? v.cat : '', anon: v.anon === true, at: Number(v.at) || 0};
+}
+function forgetDraft() { try { localStorage.removeItem(draftKey()); } catch (e) { /* storage unavailable */ } }
+// What the composer holds now, saved as the member types; an empty box removes the draft.
+function saveDraft() {
+  if (!S) return;
+  const text = $('#composer-text').value;
+  if (!text.trim()) forgetDraft();
+  else try { localStorage.setItem(draftKey(), JSON.stringify({text, cat: $('#composer-cat').value, anon: $('#composer-anon').checked, at: Date.now()})); } catch (e) { /* storage unavailable */ }
+  draftNote();
+}
+// Puts this member's draft (or nothing) into the composer, e.g. after signing in.
+function fillComposer() {
+  const d = S && loadDraft();
+  $('#composer-text').value = d ? d.text : '';
+  $('#composer-anon').checked = d ? d.anon : false;
+  if (d && d.cat && !(S.calm && d.cat === 'Memes')) $('#composer-cat').value = d.cat;
+  draftNote(d);
+}
+function draftNote(d = S && loadDraft()) {
+  const note = $('#compose-draft');
+  note.hidden = !d;
+  disarmDraft();
+  const msg = d && d.at && Date.now() - d.at > 60000 ? `Draft from ${ago(d.at)} ago, saved on this device only.` : 'Draft saved on this device only.';
+  if (d && $('#compose-draft-msg').textContent !== msg) $('#compose-draft-msg').textContent = msg;
+  const label = $('#view-feed .draft-label');
+  if (label) label.outerHTML = composeLabelHTML(d);
+}
+let draftTimer = 0;
+function disarmDraft() {
+  clearTimeout(draftTimer);
+  const b = $('#draft-discard');
+  if (!b.classList.contains('armed')) return;
+  b.classList.remove('armed');
+  b.textContent = 'Discard draft';
+}
+// The Feed's compose button offers to pick the draft back up.
+function composeLabelHTML(d) {
+  if (!d) return '<span class="draft-label">Share something with the queue…</span>';
+  const t = d.text.trim().replace(/\s+/g, ' ');
+  const short = Array.from(t).length > 48 ? Array.from(t).slice(0, 47).join('') + '…' : t;
+  return `<span class="draft-label"><b>Continue your draft:</b> ${esc(short)}</span>`;
+}
 
 // A toast can carry an Undo for the move just logged (undo = that move's kind). It stays longer then,
 // and holds still while the pointer or keyboard focus is on it.
@@ -1842,6 +1892,8 @@ function publishPost(p, msg) {
     await api('/posts', 'POST', p);
     $('#composer-text').value = '';
     $('#composer-anon').checked = false;
+    forgetDraft();
+    draftNote(null);
     closeOv($('#ov-compose'));
     if (UI.cat !== MINE && UI.cat !== p.cat) UI.cat = 'All';
     UI.q = ''; // a search could hide the new post
@@ -1973,6 +2025,7 @@ function enterApp(me) {
   UI.cat = 'All';
   UI.dayRecord = null;
   $('#scr-splash').hidden = true;
+  fillComposer();
   UI.newSupport = supportSince();
   render();
   const podium = podiumNews();
@@ -2057,8 +2110,10 @@ function onDelete(form) {
     forgetMineSeen();
     forgetCatchup();
     forgetRecentSearches();
+    forgetDraft();
     closeAll();
     forget();
+    fillComposer();
     showPane('ob-1');
     toast('Your account and everything in it are deleted.');
   }));
@@ -2204,10 +2259,15 @@ const A = {
   'open-compose'(el) {
     formError($('#compose-form'), '');
     // start in the category being browsed (or the one an empty state asked for)
-    const want = (el && el.dataset && el.dataset.cat) || (UI.tab === 'feed' ? UI.cat : '');
+    // a saved draft keeps its own category unless a Post in button asks for one
+    const asked = el && el.dataset && el.dataset.cat;
+    const draft = loadDraft();
+    const want = asked || (draft ? '' : UI.tab === 'feed' ? UI.cat : '');
     const pick = CATS.includes(want) && !(S.calm && want === 'Memes');
     if (pick) $('#composer-cat').value = want;
-    composeHint(pick);
+    composeHint(pick || !!draft);
+    if (draft && pick && draft.cat !== want) saveDraft();
+    else draftNote(draft);
     openOv('ov-compose');
   },
   react(el) {
@@ -2336,6 +2396,7 @@ const A = {
     return queued(async () => {
       await api('/auth/logout', 'POST');
       forget();
+      fillComposer();
       closeAll();
       showPane('ob-login', '#li-nick');
       toast('Logged out. See you soon.');
@@ -2365,6 +2426,23 @@ const A = {
   },
   'copy-escape'() { copyText(escapeCaption()); },
   'cer-done'() { $('#scr-ceremony').hidden = true; go('home'); },
+  // two taps, so a stray one cannot throw away a long post
+  'draft-discard'(el) {
+    if (!el.classList.contains('armed')) {
+      el.classList.add('armed');
+      el.textContent = 'Tap again to discard';
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(disarmDraft, 3500);
+      return;
+    }
+    $('#composer-text').value = '';
+    $('#composer-anon').checked = false;
+    forgetDraft();
+    draftNote(null);
+    composeHint();
+    $('#composer-text').focus();
+    toast('Draft discarded.');
+  },
   'crisis-edit'() { closeOv($('#ov-crisis')); $('#composer-text').focus(); },
   'crisis-post'() { const p = UI.pending; UI.pending = null; closeOv($('#ov-crisis')); if (p) return publishPost(p, 'Posted. You’re not alone in this.'); },
   retry() { return boot(); }
@@ -2387,13 +2465,15 @@ document.addEventListener('change', e => {
   if (t.id === 'set-public') saveSettings({publicBoard: t.checked}, () => (S.publicBoard ? `You’re on the boards as ${S.nick}.` : 'You’re private. Only you see your row.'));
   else if (t.id === 'set-calm') saveSettings({calm: t.checked}, () => (S.calm ? 'Calm mode on. Take it easy today.' : 'Calm mode off.'));
   else if (t.id === 'set-country') saveSettings({country: t.value}, () => `Helplines updated for ${countryName(S.country)}.`);
-  else if (t.id === 'composer-cat') composeHint();
+  else if (t.id === 'composer-cat') { composeHint(); saveDraft(); }
+  else if (t.id === 'composer-anon') saveDraft();
   else if (t.id === 'set-mentor') saveSettings({mentor: t.checked}, () => (S.mentor ? 'You’re listed as a mentor. Thank you.' : 'Mentor mode off.'));
 });
 document.addEventListener('input', e => {
   const form = e.target instanceof Element ? e.target.closest('form') : null;
   const box = form && $('.err', form);
   if (box && !box.hidden) box.hidden = true;
+  if (S && e.target.id === 'composer-text') saveDraft();
 });
 const FORMS = {'feed-search': onSearch, 'goal-form': onGoal, 'compose-form': onCompose, 'escape-form': onEscape, 'hire-form': onHire, 'ob-form': onSignup, 'ob-login': onLogin, 'ob-reset': onReset, 'delete-form': onDelete};
 document.addEventListener('submit', e => {
