@@ -627,6 +627,16 @@ await test('escaping posts to the wall, and congratulations count as cheers', as
   assert.equal((await alice.get('/me')).data.me.cheers, 2);
   const wall = (await bob.get('/boards/escapees')).data.rows;
   assert.deepEqual(wall.map(w => [w.no, w.nick, w.days, w.me]), [[1, 'Alice_1', 30, false]]);
+  assert.deepEqual(wall.map(w => [w.post, w.congrats, w.cheered]), [[post.id, 2, true]], 'the wall row carries its escape post and congrats');
+  assert.equal((await dave.get('/boards/escapees')).data.rows[0].cheered, false, 'cheered is per member');
+  assert.equal((await dave.post(`/posts/${wall[0].post}/react`, { r: 'congrats', on: true })).data.count, 3, 'cheering from the wall uses the post reaction');
+  assert.equal((await alice.get('/boards/escapees')).data.rows[0].congrats, 3);
+  assert.equal((await alice.get('/me')).data.me.cheers, 3, 'wall congrats count as cheers');
+  await dave.post(`/posts/${wall[0].post}/react`, { r: 'congrats', on: false });
+  assert.equal((await dave.get('/boards/escapees')).data.rows[0].congrats, 2, 'taking it back lowers the count');
+  await db.prepare('UPDATE posts SET hidden = 1 WHERE id = ?1').bind(post.id).run();
+  assert.equal((await bob.get('/boards/escapees')).data.rows[0].post, null, 'a hidden escape post cannot be cheered from the wall');
+  await db.prepare('UPDATE posts SET hidden = 0 WHERE id = ?1').bind(post.id).run();
   assert.deepEqual((await bob.get('/boards/escapees')).data.stats, { total: 1, median: 30, tiers: [1, 0, 0, 0, 0] });
   assert.ok(!(await bob.get('/boards/legends')).data.rows.some(x => x.nick === 'Alice_1'), 'escapees leave Legends');
   assert.equal((await alice.post('/escape', { role: '', wall: true })).status, 409);
@@ -645,6 +655,11 @@ await test('a private escape stays off the wall and the feed', async () => {
   assert.equal(me.escapeNo, 2);
   assert.equal(me.escapeWall, false);
   assert.ok(!(await bob.get('/boards/escapees')).data.rows.some(w => w.nick === 'Dave_4'));
+  const extra = db.query("SELECT id FROM escapes WHERE user_id = (SELECT id FROM users WHERE nick = 'Dave_4')")[0];
+  await db.prepare('UPDATE escapes SET wall = 1 WHERE id = ?1').bind(extra.id).run();
+  const row = (await bob.get('/boards/escapees')).data.rows.find(w => w.nick === 'Dave_4');
+  assert.deepEqual([row.post, row.congrats, row.cheered], [null, 0, false], 'a wall row without a post has nothing to cheer');
+  await db.prepare('UPDATE escapes SET wall = 0 WHERE id = ?1').bind(extra.id).run();
   assert.equal(count("SELECT COUNT(*) AS n FROM posts WHERE kind = 'escape'"), 1);
 });
 

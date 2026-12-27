@@ -1110,6 +1110,14 @@ function escFilters(rows) {
   if (ti >= 0) list.push(['title', S.escaped ? 'Your exit title' : 'Your title', r => tierOf(r.days) === ti]);
   return list.map(([k, label, keep]) => ({k, label, rows: rows.filter(keep)}));
 }
+/* congrats from the Escapees wall: the same Congrats reaction as on the escape's post in the Feed,
+   so it counts toward the escapee's cheers. Rows whose post is gone have nothing to cheer. */
+function cheerHTML(r) {
+  const n = Number(r.congrats) || 0;
+  if (!r.post) return '';
+  if (r.me) return `<small class="cheer-n">🎉 ${n ? `${fmt(n)} congrats on your escape` : 'No congrats yet. They’re coming.'}</small>`;
+  return `<button class="react cheer" data-action="wall-cheer" data-no="${Number(r.no)}" data-k="cheer-${Number(r.no)}" aria-pressed="${!!r.cheered}"><span aria-hidden="true">🎉</span> Congrats<span class="sr"> ${esc(r.nick)}</span> <span class="cheer-count">${fmt(n)}</span></button>`;
+}
 function escWallHTML(rows, total) {
   const fs = escFilters(rows);
   const f = fs.find(x => x.k === UI.escFilter) || fs[0];
@@ -1120,7 +1128,7 @@ function escWallHTML(rows, total) {
     ? `Showing ${fmt(n)} of ${of} ${rows.length === 1 ? 'escape' : 'escapes'}: ${f.k === 'recent' ? 'the ones from the last 30 days' : `the members who left as ${title}, ${S.escaped ? 'like you did' : 'the title you hold now'}`}.`
     : f.k === 'recent' ? 'No escapes in the last 30 days. Hiring season is clearly on a coffee break.'
       : `Nobody on the wall escaped as ${title} yet. The first one gets to brag.`;
-  const list = n ? `<ol class="board">${f.rows.map(r => rowHTML('#' + fmt(r.no), r.nick, `<span class="pill esc">Escaped as ${esc(titleFor(r.days))}</span>`, `<span class="right"><span class="led ok">${pad(r.days)}</span><small>${esc(whenText(r.day))}</small></span>`, r.me, false)).join('')}</ol>` : '';
+  const list = n ? `<ol class="board">${f.rows.map(r => rowHTML('#' + fmt(r.no), r.nick, `<span class="pill esc">Escaped as ${esc(titleFor(r.days))}</span>${cheerHTML(r)}`, `<span class="right"><span class="led ok">${pad(r.days)}</span><small>${esc(whenText(r.day))}</small></span>`, r.me, false)).join('')}</ol>` : '';
   return `<div class="chips esc-filter" role="group" aria-label="Show escapes">${chips}</div>
     <p class="hint" aria-live="polite" data-k="esc-filter-line">${line}</p>${list}`;
 }
@@ -2220,6 +2228,28 @@ const A = {
   'climb-move'() { jumpToMoves(); },
   ladder() { UI.ladder = !UI.ladder; render(); },
   'esc-filter'(el) { UI.escFilter = el.dataset.f; render(); },
+  'wall-cheer'(el) {
+    const box = DATA.boards.escapees, no = Number(el.dataset.no);
+    const row = box && box.data && box.data.rows.find(x => x.no === no);
+    if (!row || !row.post || row.me) return;
+    const paint = () => {
+      const b = $(`#view-boards [data-k="cheer-${no}"]`);
+      if (b) { b.setAttribute('aria-pressed', String(row.cheered)); b.querySelector('.cheer-count').textContent = fmt(row.congrats); }
+      // keep the escape's post in a loaded Feed in step
+      const p = findPost(row.post);
+      if (p) { p.my.congrats = row.cheered; p.r.congrats = row.congrats; }
+    };
+    const was = {on: row.cheered, n: row.congrats}, on = !was.on;
+    row.cheered = on; row.congrats = Math.max(0, was.n + (on ? 1 : -1)); paint();
+    return queued(async () => {
+      try {
+        const res = await api(`/posts/${row.post}/react`, 'POST', {r: 'congrats', on});
+        row.cheered = !!res.on; row.congrats = Number(res.count) || 0;
+        if (on && row.cheered) toast(`Congrats sent to ${row.nick}. Escapes are a party for everyone.`);
+      } catch (err) { row.cheered = was.on; row.congrats = was.n; toast(err.message); }
+      paint();
+    });
+  },
   'outcome-span'(el) { UI.outcomeSpan = el.dataset.span; render(); },
   'act-week'(el) { const w = el.dataset.week; UI.actWeek = UI.actWeek === w ? null : w; render(); },
   'join-board'() { return saveSettings({publicBoard: true}, () => `You’re on the boards as ${S.nick}.`); },

@@ -18,7 +18,8 @@
 //   DELETE /api/moves                     undo one of today's moves {kind}
 //   POST   /api/escape                    landed a job     {role, wall}
 //   POST   /api/back                      back in the queue
-//   GET    /api/boards/legends|grind|escapees   (escapees also carries stats: {total, median, tiers};
+//   GET    /api/boards/legends|grind|escapees   (escapees also carries stats: {total, median, tiers},
+//                                        and each wall row its escape post id, congrats count and cheered;
 //                                        grind also carries last: last week's top 3 and the member's own finish)
 //   GET    /api/posts?cat=&before=&mine=1&q= the feed, newest first (mine=1: only the member's own posts;
 //                                        q: only posts whose text holds these words, 2 to 40 characters)
@@ -765,9 +766,15 @@ async function board(ctx) {
     `SUM(CASE WHEN e.days > ${i ? TITLE_DAYS[i - 1] : -1} AND e.days <= ${last} THEN 1 ELSE 0 END) AS t${i}`).join(', ');
   const [list, sums] = await db.batch([
     db.prepare(
-      `SELECT e.id, e.days, e.day, e.user_id, u.nick FROM escapes e JOIN users u ON u.id = e.user_id
+      // Each wall row carries its escape post, while that post is still in the feed, with its
+      // congrats count and whether this member sent one, so members can cheer from the wall.
+      `SELECT e.id, e.days, e.day, e.user_id, u.nick, p.id AS post_id,
+         (SELECT COUNT(*) FROM reactions r WHERE r.post_id = p.id AND r.kind = 'congrats') AS congrats,
+         EXISTS (SELECT 1 FROM reactions r WHERE r.post_id = p.id AND r.kind = 'congrats' AND r.user_id = ?1) AS cheered
+       FROM escapes e JOIN users u ON u.id = e.user_id
+       LEFT JOIN posts p ON p.id = e.post_id AND p.kind = 'escape' AND p.hidden = 0
        WHERE e.wall = 1 ORDER BY e.id DESC LIMIT ${BOARD_SIZE}`
-    ),
+    ).bind(user.id),
     db.prepare(`SELECT COUNT(*) AS total, ${tierSums} FROM escapes e JOIN users u ON u.id = e.user_id WHERE e.wall = 1`)
   ]);
   // Escape stats count every escape on the wall, not only the latest page: how many, the median
@@ -785,7 +792,10 @@ async function board(ctx) {
     median = total % 2 || d.length < 2 ? d[0] : Math.round((d[0] + d[1]) / 2);
   }
   return {
-    rows: list.results.map(r => ({ no: r.id, nick: r.nick, days: r.days, day: r.day, me: r.user_id === user.id })),
+    rows: list.results.map(r => ({
+      no: r.id, nick: r.nick, days: r.days, day: r.day, me: r.user_id === user.id,
+      post: r.post_id == null ? null : r.post_id, congrats: Number(r.congrats) || 0, cheered: !!r.cheered
+    })),
     stats: { total, median, tiers }
   };
 }

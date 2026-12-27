@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-27: Congrats on the Escapees wall. Members can tap Congrats on any row of the Escapees wall to cheer that escape straight from the board, see how many congrats each escape got, and see the count on their own escape row; it counts toward the escapee’s cheers like a Congrats on the escape post in the Feed.
 - 2026-12-26: Saved post draft. Members who close the post sheet or the app before posting find their unfinished post, category and anonymous choice waiting next time, saved only on their device, with a Continue your draft button in the Feed and a two-tap Discard draft.
 - 2026-12-25: Activity calendar. Members can see their moves for the last 12 weeks on the Me tab as a calendar of shaded squares, one per day, with totals, their longest run of active days and busiest weekday, and tap a week to see its moves day by day.
 - 2026-12-24: Bingo card. Members who win a line in Rejection Bingo can tap Make a card on the Fun tab to get a shareable card with their marked squares as a small grid, the winning line spelled out and how many lines they have, and copy a caption to post with it.

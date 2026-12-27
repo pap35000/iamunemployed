@@ -208,6 +208,9 @@ textarea{resize:vertical;min-height:120px;line-height:1.45}
 .esc-tiers .n{font:700 13px var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
 .esc-filter{margin:14px 0 10px}
 .esc-filter + .hint:empty{display:none}
+.board .cheer{min-height:30px;padding:3px 10px;font-size:12px}
+.board .cheer[aria-pressed="true"]{background:var(--escape);border-color:var(--escape);color:var(--on-escape)}
+.board .cheer-n{color:var(--escape)}
 .rk{font:700 12.5px var(--f-mono);color:var(--muted)}
 .who{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .who b{max-width:100%;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
