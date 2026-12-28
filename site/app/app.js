@@ -207,6 +207,8 @@ const days = () => S.escaped ? (S.escapedDays || 0) : Math.max(0, diffDays(S.sta
 /* badges */
 const CLOCKED_DAYS = 30; // best streak that earns Clocked In; it stays earned after the streak ends
 const DECODER_RING_DAYS = 7; // Daily Decoder days in a row that earn Decoder Ring; it stays earned too
+const GOAL_GETTER_WEEKS = 4; // weeks in a row with the weekly goal met that earn Goal Getter; past weeks are fixed, so it stays earned once the run is behind you
+const goalBest = () => { const gs = S.goalStreak || {}; return Math.max(gs.best || 0, gs.current || 0); };
 const decoderBest = () => Math.max(S.decoderBest || 0, DATA.decoder && DATA.decoder.data ? DATA.decoder.data.best || 0 : 0);
 const peakDays = () => Math.max(days(), S.escapedDays || 0, S.peak || 0);
 const BADGES = [
@@ -214,6 +216,7 @@ const BADGES = [
   {id: 'ghost', name: 'Ghost Whisperer', desc: 'Ghosted by 10 companies', prog: () => [Math.min(S.totals.ghosted || 0, 10), 10]},
   {id: 'thick', name: 'Thick Skin', desc: '50 rejections logged', prog: () => [Math.min(S.totals.rejected || 0, 50), 50]},
   {id: 'clocked', name: 'Clocked In', desc: 'A 30-day streak of check-ins or moves. Unpaid, but on time', prog: () => [Math.min(Math.max(S.bestStreak || 0, S.streak || 0), CLOCKED_DAYS), CLOCKED_DAYS]},
+  {id: 'goalgetter', name: 'Goal Getter', desc: 'Reached your weekly application goal 4 weeks in a row. Self-set, self-met, no recruiter required', prog: () => [Math.min(goalBest(), GOAL_GETTER_WEEKS), GOAL_GETTER_WEEKS]},
   {id: 'helper', name: 'Helping Hand', desc: 'Helped someone 15 times', prog: () => [Math.min(S.totals.helped || 0, 15), 15]},
   {id: 'boss', name: 'Final Boss Survivor', desc: 'Five interview rounds for one job', claim: true},
   {id: 'speedrun', name: 'Speedrun Rejection', desc: 'Rejected within 3 minutes of applying', claim: true},
@@ -374,6 +377,12 @@ function goalStreakHTML() {
   if (!cur) line = best ? `Your last goal streak ended. Your best is ${weeksText(best)}; reach this week’s goal to start again.` : 'Reach this week’s goal to start a goal streak.';
   else if (gs.thisWeek) line = cur >= best && cur > 1 ? 'Your longest run yet. Consistency: the one skill no job ad asks you to prove.' : (cur === 1 ? 'This week counts. Keep it going next week.' : `Best: ${weeksText(best)}.`);
   else line = `Reach this week’s goal to make it ${weeksText(cur + 1)}.${best > cur ? ` Best: ${weeksText(best)}.` : ''}`;
+  if (goalBest() < GOAL_GETTER_WEEKS) {
+    const left = GOAL_GETTER_WEEKS - cur;
+    line += gs.thisWeek
+      ? ` ${left === 1 ? 'One more week' : `${left} more weeks`} in a row ${left === 1 ? 'earns' : 'earn'} the Goal Getter badge.`
+      : (left === 1 ? ' This week’s goal earns the Goal Getter badge.' : ` ${weeksText(left)} in a row from this one earn the Goal Getter badge.`);
+  }
   return `<p class="goal-streak"><span class="sr">Goal streak: </span>${cur ? `<b>${fmt(cur)}</b> <span>${cur === 1 ? 'week' : 'weeks'} in a row</span>` : '<span>No goal streak yet</span>'}</p>
     <p class="hint">${esc(line)}</p>`;
 }
@@ -1984,9 +1993,9 @@ function searchLanded() {
 }
 function saveGoal(n, okMsg) {
   return queued(async () => {
-    setMe((await api('/me', 'PATCH', {weekGoal: n})).me);
+    const names = await withBadges(async () => setMe((await api('/me', 'PATCH', {weekGoal: n})).me));
     UI.goalEdit = false;
-    toast(okMsg);
+    toast(okMsg + unlockedMsg(names));
     render();
     focusKey('goal-edit');
   });
