@@ -21,8 +21,10 @@
 //   GET    /api/boards/legends|grind|escapees   (escapees also carries stats: {total, median, tiers},
 //                                        and each wall row its escape post id, congrats count and cheered;
 //                                        grind also carries last: last week's top 3 and the member's own finish)
-//   GET    /api/posts?cat=&before=&mine=1&q= the feed, newest first (mine=1: only the member's own posts;
-//                                        q: only posts whose text holds these words, 2 to 40 characters)
+//   GET    /api/posts?cat=&before=&mine=1&q=&sort= the feed, newest first (mine=1: only the member's own posts;
+//                                        q: only posts whose text holds these words, 2 to 40 characters;
+//                                        sort=top: posts from the last 7 days with the most reactions from
+//                                        other members first, one page, before is ignored)
 //   POST   /api/posts                     new post         {cat, text, anon} or {kind: 'hiring', role}
 //   DELETE /api/posts/:id                 own post, or any post for admins
 //   POST   /api/posts/:id/react           {r, on}
@@ -59,6 +61,7 @@ const MOVE_CAP_DAY = 60;   // moves of all kinds per day
 const POST_MAX = 500;      // characters per post
 const SEARCH_MIN = 2;      // characters a feed search needs
 const SEARCH_MAX = 40;     // characters of a feed search that count
+const TOP_DAYS = 7;        // days of posts the Most support sort looks back
 const FREE_CELL = 5;       // the bingo card's free square
 const GOAL_MAX = 50;       // highest weekly application goal
 const MOOD_DAYS = 14;      // days of mood history on the Me tab
@@ -837,19 +840,26 @@ async function listPosts(ctx) {
   if (rawQ !== null && rawQ.trim() !== '' && Array.from(search).length < SEARCH_MIN) {
     fail(400, 'bad_input', `Search for at least ${SEARCH_MIN} characters.`);
   }
+  const sort = url.searchParams.get('sort');
+  if (sort !== null && sort !== 'new' && sort !== 'top') fail(400, 'bad_input', 'sort must be new or top.');
+  const top = sort === 'top';
   // Hidden posts and posts this member reported stay out of their feed.
   const values = [user.id];
   const where = ['p.hidden = 0', 'NOT EXISTS (SELECT 1 FROM reports x WHERE x.post_id = p.id AND x.user_id = ?1)'];
   if (cat) { values.push(cat); where.push(`p.cat = ?${values.length}`); }
   // The member's own posts, anonymous ones too: the response marks them only as mine to their author.
   if (onlyMine === '1') where.push('p.user_id = ?1');
-  if (before > 0) { values.push(before); where.push(`p.id < ?${values.length}`); }
+  if (before > 0 && !top) { values.push(before); where.push(`p.id < ?${values.length}`); }
+  if (top) { values.push(ctx.now - TOP_DAYS * 86400000); where.push(`p.created_at >= ?${values.length}`); }
   // instr, not LIKE, so % and _ in a search are plain characters. lower() folds A to Z only.
   if (search) { values.push(search); where.push(`instr(lower(p.body), lower(?${values.length})) > 0`); }
   const found = await db.prepare(
     `SELECT p.id, p.user_id, p.kind, p.cat, p.body, p.anon, p.days, p.escapee, p.created_at, u.nick
      FROM posts p JOIN users u ON u.id = p.user_id
-     WHERE ${where.join(' AND ')} ORDER BY p.id DESC LIMIT ${PAGE_SIZE + 1}`
+     WHERE ${where.join(' AND ')} ORDER BY ${top
+       // Most support: reactions from other members, so nobody lifts their own post.
+       ? '(SELECT COUNT(*) FROM reactions s WHERE s.post_id = p.id AND s.user_id <> p.user_id) DESC, p.id DESC'
+       : 'p.id DESC'} LIMIT ${PAGE_SIZE + 1}`
   ).bind(...values).all();
   const page = found.results.slice(0, PAGE_SIZE);
 
@@ -867,7 +877,7 @@ async function listPosts(ctx) {
     for (const x of own.results) (mine[x.post_id] = mine[x.post_id] || {})[x.kind] = true;
   }
   const admin = isAdmin(ctx.env, user.nick_key);
-  return { posts: page.map(p => postOut(p, user, admin, counts, mine)), more: found.results.length > PAGE_SIZE };
+  return { posts: page.map(p => postOut(p, user, admin, counts, mine)), more: !top && found.results.length > PAGE_SIZE };
 }
 
 async function createPost(ctx) {

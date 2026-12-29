@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-29", "area": "feed", "name": "Most support sort", "text": "Switch the Feed to Most support to see the last week’s posts with the most reactions from other members first, in any category or search."},
     {"date": "2026-12-28", "area": "fun", "name": "Goal Getter badge", "text": "Reach your weekly application goal four weeks in a row to earn the Goal Getter badge, and see how many weeks are left under your goal streak."},
     {"date": "2026-12-27", "area": "boards", "name": "Congrats on the Escapees wall", "text": "Tap Congrats on any row of the Escapees wall to cheer that member’s escape, with the count shown, without hunting for their post in the Feed."},
     {"date": "2026-12-26", "area": "feed", "name": "Saved post draft", "text": "Close the post sheet or the app halfway through a post and your words wait for you, saved only on this device, ready to finish or discard."},

@@ -183,7 +183,7 @@ async function passwordKey(nick, password) {
 /* state */
 const TAB_KEY = 'iamunemployed-tab';
 let S = null; // the signed-in member, as the server sees them
-const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', searchJump: false, catchupShow: null, outcomeSpan: 'all', actWeek: null};
+const UI = {tab: 'home', board: 'legends', cat: 'All', joke: 0, backConfirm: false, goalEdit: false, pending: null, armed: null, code: null, codeIsNew: false, refreshedFor: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, dayRecord: null, ladder: false, decoderAll: false, escFilter: 'all', q: '', sort: 'new', searchJump: false, catchupShow: null, outcomeSpan: 'all', actWeek: null};
 let DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
 let meAt = 0;
 
@@ -198,7 +198,7 @@ function setMe(me) {
 function forget() {
   S = null;
   DATA = {boards: {}, feed: null, unicorn: null, decoder: null, feedSeq: 0};
-  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', searchJump: false, catchupShow: null, outcomeSpan: 'all', actWeek: null});
+  Object.assign(UI, {backConfirm: false, goalEdit: false, pending: null, armed: null, moodDay: null, recapHidden: null, newSupport: null, movesFix: false, climb: null, feedSince: null, mineGain: null, ladder: false, decoderAll: false, q: '', sort: 'new', searchJump: false, catchupShow: null, outcomeSpan: 'all', actWeek: null});
 }
 function loadTab() { try { const t = localStorage.getItem(TAB_KEY); if (t) UI.tab = t; } catch (e) { /* storage unavailable */ } }
 function saveTab() { try { localStorage.setItem(TAB_KEY, UI.tab); } catch (e) { /* storage unavailable */ } }
@@ -1268,7 +1268,19 @@ function postHTML(p, q) {
 }
 // 'Mine' is not a category: it asks the API for the member's own posts, anonymous ones too.
 const MINE = 'Mine';
-const feedQuery = (cat, q) => ({...(cat === MINE ? {mine: '1'} : cat === 'All' ? {} : {cat}), ...(q ? {q} : {})});
+const feedQuery = (cat, q, sort) => ({...(cat === MINE ? {mine: '1'} : cat === 'All' ? {} : {cat}), ...(q ? {q} : {}), ...(sort === 'top' ? {sort} : {})});
+// Most support: the last week's posts with the most reactions from other members first.
+// It ranks posts, never people, and stays off in calm mode like the boards.
+const TOP_DAYS = 7;
+function sortHTML() {
+  if (S.calm) return '';
+  const opt = (v, label) => `<button class="chip" data-action="feed-sort" data-sort="${v}" data-k="sort-${v}" aria-pressed="${UI.sort === v}">${label}</button>`;
+  return `<div class="feed-sort"><span class="hint" id="sort-label">Sort</span><div class="chips" role="group" aria-labelledby="sort-label">${opt('new', 'Newest')}${opt('top', 'Most support')}</div></div>`;
+}
+function topNoteHTML(n) {
+  const where = UI.cat === 'All' ? '' : UI.cat === MINE ? ' of yours' : ` in ${UI.cat}`;
+  return `<p class="hint new-since" data-k="top-note"><b>${n ? `Top ${fmt(n)}` : 'No posts'}${esc(where)}</b> from the last ${TOP_DAYS} days${n ? ', with the most reactions from other members first' : ' yet'}. Finally, a ranking where nobody gets rejected.</p>`;
+}
 // Feed search: words to look for in post text, tidied the way the server reads them.
 const SEARCH_MIN = 2, SEARCH_MAX = 40;
 const cleanSearch = v => Array.from(String(v || '').replace(/\s+/g, ' ').trim()).slice(0, SEARCH_MAX).join('').trim();
@@ -1307,8 +1319,9 @@ function recentSearchesHTML() {
 function searchNoteHTML(n, more) {
   const where = UI.cat === 'All' ? '' : UI.cat === MINE ? ' in your posts' : ` in ${UI.cat}`;
   const what = n ? `${fmt(n)}${more ? '+' : ''} ${n === 1 && !more ? 'post' : 'posts'} with` : 'No posts with';
+  const span = UI.sort === 'top' ? ` from the last ${TOP_DAYS} days, most support first` : '';
   const tail = n ? '. Matches are highlighted.' : UI.cat === 'All' ? ' yet. Try a shorter word.' : ' yet. Try the All chip or a shorter word.';
-  return `<p class="hint search-note" tabindex="-1" data-k="search-note"><b>${what} “${esc(UI.q)}”</b>${esc(where)}${tail} <button class="tool" data-action="search-clear" data-k="search-clear">Clear search</button></p>`;
+  return `<p class="hint search-note" tabindex="-1" data-k="search-note"><b>${what} “${esc(UI.q)}”</b>${esc(where)}${span}${tail} <button class="tool" data-action="search-clear" data-k="search-clear">Clear search</button></p>`;
 }
 // A first post for an empty category: what fits there, and a button that opens the composer in it.
 function catEmptyHTML(cat) {
@@ -1329,23 +1342,26 @@ function mineGainHTML(posts) {
 }
 function feedHTML() {
   if (S.calm && UI.cat === 'Memes') UI.cat = 'All';
+  if (S.calm) UI.sort = 'new';
   const cats = ['All', MINE, ...CATS].filter(c => !(S.calm && c === 'Memes'));
   const chips = cats.map(c => `<button class="chip" data-action="cat" data-cat="${esc(c)}" data-k="cat-${esc(c)}" aria-pressed="${UI.cat === c}">${esc(c)}</button>`).join('');
   const f = DATA.feed;
   let body;
-  const shown = f && f.cat === UI.cat && f.q === UI.q;
+  const shown = f && f.cat === UI.cat && f.q === UI.q && f.sort === UI.sort;
   if (!shown || !f.posts) body = shown && f.error ? errorBox(f.error, 'feed-retry') : loadingLine;
   else if (UI.q) {
     const posts = f.posts.filter(p => !(S.calm && p.cat === 'Memes'));
     body = searchNoteHTML(posts.length, f.more) + posts.map(p => postHTML(p, UI.q)).join('');
   } else {
     const posts = f.posts.filter(p => !(S.calm && p.cat === 'Memes'));
-    const mine = UI.cat === MINE;
-    // New since the last visit: a count on top and a line where the member left off.
-    const fresh = mine ? 0 : posts.filter(isNewPost).length;
+    const mine = UI.cat === MINE, top = UI.sort === 'top';
+    // New since the last visit: a count on top and a line where the member left off (only in newest-first order).
+    const fresh = mine || top ? 0 : posts.filter(isNewPost).length;
     const cut = fresh ? posts.findIndex(p => p.id <= UI.feedSince) : -1;
     const list = posts.map((p, i) => (i === cut && i > 0 ? `<div class="caught-up" role="separator" aria-label="You’re caught up. Older posts below." data-k="caught-up"><span>You’re caught up · older posts</span></div>` : '') + postHTML(p)).join('');
-    body = posts.length
+    body = top
+      ? topNoteHTML(posts.length) + (posts.length ? list : `<div class="empty"><button class="btn ghost small" data-action="feed-sort" data-sort="new" data-k="top-empty-new">Show newest posts</button></div>`)
+      : posts.length
       ? (mine ? `<p class="hint">${posts.length}${f.more ? '+' : ''} ${posts.length === 1 && !f.more ? 'post' : 'posts'} from you. Anonymous ones are marked as yours only on your screen.</p>${mineGainHTML(posts)}`
         : fresh ? `<p class="hint new-since" data-k="new-since"><b>${fresh}${f.more && cut < 0 ? '+' : ''} new</b> since your last look, marked New.${cut > 0 ? ' A line shows where you left off.' : ''}</p>` : '') + list
       : mine
@@ -1359,6 +1375,7 @@ function feedHTML() {
   ${searchHTML()}
   ${recentSearchesHTML()}
   <div class="chips scroll" role="group" aria-label="Show posts">${chips}</div>
+  ${sortHTML()}
   ${body}`;
 }
 
@@ -1644,21 +1661,21 @@ function loadUnicorn(force) {
   return fetchInto(DATA, 'unicorn', '/unicorn', () => UI.tab === 'fun');
 }
 function loadFeed(force) {
-  const cat = UI.cat, search = UI.q;
+  const cat = UI.cat, search = UI.q, sort = UI.sort;
   const f = DATA.feed;
-  const same = f && f.cat === cat && f.q === search;
+  const same = f && f.cat === cat && f.q === search && f.sort === sort;
   if (!force && same && (f.loading || Date.now() - f.at < STALE)) return;
   const seq = ++DATA.feedSeq;
   const keep = same ? f : null;
-  DATA.feed = {cat, q: search, posts: keep ? keep.posts : null, more: keep ? keep.more : false, loading: true, at: Date.now()};
+  DATA.feed = {cat, q: search, sort, posts: keep ? keep.posts : null, more: keep ? keep.more : false, loading: true, at: Date.now()};
   const data = DATA;
-  const q = new URLSearchParams(feedQuery(cat, search)).toString();
+  const q = new URLSearchParams(feedQuery(cat, search, sort)).toString();
   api('/posts' + (q ? '?' + q : '')).then(r => {
-    if (data.feedSeq === seq) data.feed = {cat, q: search, posts: r.posts, more: r.more, at: Date.now()};
-    // Search results never move the New mark: they skip posts the member has not seen.
-    if (data === DATA && S) { markFeedSeen(search ? '' : cat, r.posts); if (cat === MINE) markMineSeen(r.posts); }
+    if (data.feedSeq === seq) data.feed = {cat, q: search, sort, posts: r.posts, more: r.more, at: Date.now()};
+    // Search results and Most support never move the New mark: they skip posts the member has not seen.
+    if (data === DATA && S) { markFeedSeen(search || sort === 'top' ? '' : cat, r.posts); if (cat === MINE) markMineSeen(r.posts); }
   }, err => {
-    if (data.feedSeq === seq) data.feed = {cat, q: search, posts: data.feed.posts, more: data.feed.more, error: err.message, at: Date.now()};
+    if (data.feedSeq === seq) data.feed = {cat, q: search, sort, posts: data.feed.posts, more: data.feed.more, error: err.message, at: Date.now()};
   }).then(() => { if (S && UI.tab === 'feed') { render(); searchLanded(); } });
 }
 let refreshing = null;
@@ -1914,6 +1931,7 @@ function publishPost(p, msg) {
     closeOv($('#ov-compose'));
     if (UI.cat !== MINE && UI.cat !== p.cat) UI.cat = 'All';
     UI.q = ''; // a search could hide the new post
+    UI.sort = 'new'; // and a new post with no reactions yet would sit at the bottom of Most support
     const box = $('#feed-q');
     if (box) box.value = '';
     DATA.feed = null;
@@ -2263,6 +2281,12 @@ const A = {
   'act-week'(el) { const w = el.dataset.week; UI.actWeek = UI.actWeek === w ? null : w; render(); },
   'join-board'() { return saveSettings({publicBoard: true}, () => `You’re on the boards as ${S.nick}.`); },
   cat(el) { UI.cat = el.dataset.cat; render(); },
+  'feed-sort'(el) {
+    const was = UI.sort;
+    UI.sort = el.dataset.sort === 'top' && !S.calm ? 'top' : 'new';
+    render();
+    if (UI.sort !== was) focusKey('sort-' + UI.sort);
+  },
   'my-posts'() { UI.cat = MINE; go('feed'); },
   'feed-retry'() { loadFeed(true); render(); },
   'search-clear'() {
@@ -2286,7 +2310,7 @@ const A = {
     const f = DATA.feed;
     if (!f || !f.posts || !f.more || f.loadingMore || !f.posts.length) return;
     f.loadingMore = true; render();
-    const q = new URLSearchParams({...feedQuery(f.cat, f.q), before: String(f.posts[f.posts.length - 1].id)});
+    const q = new URLSearchParams({...feedQuery(f.cat, f.q, f.sort), before: String(f.posts[f.posts.length - 1].id)});
     const data = DATA;
     return api('/posts?' + q).then(r => {
       f.posts = f.posts.concat(r.posts.filter(p => !f.posts.some(x => x.id === p.id))); f.more = r.more;

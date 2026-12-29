@@ -591,6 +591,34 @@ await test('the Me tab counts support received on own posts, not own reactions',
   assert.equal(p.nick, null, 'the anonymous post stays anonymous');
 });
 
+await test('the feed can sort the last 7 days by support from other members', async () => {
+  dave.now = START - 8 * DAY;
+  const old = (await dave.post('/posts', { cat: 'Wins', text: 'an old win' })).data.post;
+  dave.now = START;
+  const p1 = (await dave.post('/posts', { cat: 'Wins', text: 'a well liked win' })).data.post;
+  const p2 = (await dave.post('/posts', { cat: 'Rejections', text: 'a quiet one', anon: true })).data.post;
+  for (const m of [alice, bob, carol]) await m.post(`/posts/${old.id}/react`, { r: 'hug', on: true });
+  for (const m of [alice, carol]) await m.post(`/posts/${p1.id}/react`, { r: 'hug', on: true });
+  await alice.post(`/posts/${p2.id}/react`, { r: 'same', on: true });
+  for (const r of ['same', 'hug', 'haha']) await dave.post(`/posts/${p2.id}/react`, { r, on: true });
+  const ids = async qs => (await dave.get('/posts?' + new URLSearchParams(qs))).data.posts.map(p => p.id);
+  assert.deepEqual(await ids({ mine: '1' }), [p2.id, p1.id, old.id], 'newest first by default');
+  assert.deepEqual(await ids({ mine: '1', sort: 'new' }), [p2.id, p1.id, old.id], 'sort=new is the default order');
+  assert.deepEqual(await ids({ mine: '1', sort: 'top' }), [p1.id, p2.id], 'most support first, own reactions not counted, older than 7 days left out');
+  assert.deepEqual(await ids({ mine: '1', sort: 'top', cat: 'Rejections' }), [p2.id], 'combines with a category');
+  assert.deepEqual(await ids({ mine: '1', sort: 'top', q: 'liked' }), [p1.id], 'combines with a search');
+  assert.deepEqual(await ids({ mine: '1', sort: 'top', before: String(p1.id) }), [p1.id, p2.id], 'one page: before is ignored');
+  const top = (await alice.get('/posts?sort=top')).data;
+  assert.equal(top.more, false);
+  assert.ok(!top.posts.some(p => p.id === old.id), 'the whole feed leaves old posts out too');
+  const anon = top.posts.find(p => p.id === p2.id);
+  assert.equal(anon.nick, null);
+  assert.equal(anon.days, null);
+  assert.equal(anon.escapee, false);
+  assert.equal((await alice.get('/posts?sort=hot')).status, 400);
+  for (const p of [old, p1, p2]) assert.equal((await dave.del(`/posts/${p.id}`)).status, 200);
+});
+
 await test('members delete only their own posts; admins can remove any', async () => {
   const extra = (await dave.post('/posts', { cat: 'Memes', text: 'delete me' })).data.post;
   assert.equal((await alice.del(`/posts/${extra.id}`)).status, 403);
