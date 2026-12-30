@@ -1498,6 +1498,34 @@ function catchupHTML() {
   </article>`;
 }
 
+// Last week's Unicorn of the Week: the ad (or tied ads) with the most votes, and how the member's own vote did.
+function lastUnicornHTML(last) {
+  if (!last || !Array.isArray(last.counts) || !Array.isArray(last.winners) || !/^\d{4}-\d{2}-\d{2}$/.test(String(last.week))) return '';
+  const winners = last.winners.filter(i => Number.isInteger(i) && ADS[i]);
+  if (!winners.length) return '';
+  const total = last.counts.reduce((s, n) => s + (Number(n) || 0), 0);
+  const votes = n => `${fmt(n)} ${n === 1 ? 'vote' : 'votes'}`;
+  const tie = winners.length > 1;
+  const mine = Number.isInteger(last.mine) && ADS[last.mine] ? last.mine : null;
+  const range = `${esc(shortDay(last.week))} to ${esc(shortDay(addDays(last.week, 6)))}`;
+  const ads = winners.map(i => {
+    const n = Number(last.counts[i]) || 0;
+    return `<article class="ad voted">
+      <div class="co"><span class="tag">${tie ? 'Joint winner' : 'Winner'}</span> · <span class="blur" aria-hidden="true">${esc(ADS[i].co)}</span><span class="sr">Company name hidden</span></div>
+      <p class="ad-text">“${esc(ADS[i].text)}”</p>
+      <div class="votes"><div class="bar" aria-hidden="true"><i style="width:${pctOf(n, total)}%"></i></div><span>${pctOf(n, total)}% · ${votes(n)} of ${fmt(total)}${mine === i ? ' · your vote' : ''}</span></div>
+    </article>`;
+  }).join('');
+  const line = mine === null ? 'You didn’t vote that week. This week’s vote is just below.'
+    : winners.includes(mine) ? `You called it. Your eye for absurd job ads is ${tie ? 'shared by many' : 'unmatched'}.`
+    : 'Your pick lost, which only proves how much competition there is for the most absurd ad.';
+  return `<div class="block unicorn-last" role="group" aria-labelledby="unicorn-last-h">
+    <h3 id="unicorn-last-h">Last week’s Unicorn</h3>
+    <p class="hint">${tie ? `A ${winners.length}-way tie` : 'The winner'} of the vote from ${range}.</p>
+    ${ads}
+    <p class="hint">${esc(line)}</p>
+  </div>`;
+}
 function funHTML() {
   if (S.calm) return calmBox('Games');
   const month = new Date().toLocaleString('en-US', {month: 'long'});
@@ -1518,6 +1546,7 @@ function funHTML() {
           : `<div class="votes"><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div><span>${pct}% · ${fmt(v)} ${v === 1 ? 'vote' : 'votes'}${mine === i ? ' · your vote' : ''}</span></div>`}
       </article>`;
     }).join('')}</div>`;
+    ads = lastUnicornHTML(u.data.last) + ads;
   }
   const win = winningLines();
   const winCells = new Set(win.flat());

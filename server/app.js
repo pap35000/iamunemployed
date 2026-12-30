@@ -30,6 +30,7 @@
 //   POST   /api/posts/:id/react           {r, on}
 //   POST   /api/posts/:id/report
 //   GET    /api/unicorn                   this week's Unicorn of the Week votes
+//                                        (last: last week's {week, counts, winners, mine}, or null if nobody voted)
 //   POST   /api/unicorn                   vote             {ad}
 //   GET    /api/decoder                   today's Daily Decoder phrase, answers, the member's streak and own history
 //                                        (past: how everyone answered on each of the 7 days before today)
@@ -967,13 +968,29 @@ async function report(ctx) {
 async function unicornState(ctx) {
   const { db, user, today } = ctx;
   const week = weekStart(today);
-  const [all, mine] = await db.batch([
+  const lastWeek = addDays(week, -7);
+  const [all, mine, lastAll, lastMine] = await db.batch([
     db.prepare('SELECT ad, COUNT(*) AS n FROM votes WHERE week = ?1 GROUP BY ad').bind(week),
-    db.prepare('SELECT ad FROM votes WHERE week = ?1 AND user_id = ?2').bind(week, user.id)
+    db.prepare('SELECT ad FROM votes WHERE week = ?1 AND user_id = ?2').bind(week, user.id),
+    db.prepare('SELECT ad, COUNT(*) AS n FROM votes WHERE week = ?1 GROUP BY ad').bind(lastWeek),
+    db.prepare('SELECT ad FROM votes WHERE week = ?1 AND user_id = ?2').bind(lastWeek, user.id)
   ]);
-  const counts = Array(UNICORN_ADS).fill(0);
-  for (const x of all.results) if (x.ad >= 0 && x.ad < UNICORN_ADS) counts[x.ad] = x.n;
-  return { week, counts, mine: mine.results[0] ? mine.results[0].ad : null };
+  const tally = rows => {
+    const counts = Array(UNICORN_ADS).fill(0);
+    for (const x of rows) if (x.ad >= 0 && x.ad < UNICORN_ADS) counts[x.ad] = x.n;
+    return counts;
+  };
+  const counts = tally(all.results);
+  // Last week's result: the ad or ads (a tie) with the most votes, or null if nobody voted that week.
+  const lastCounts = tally(lastAll.results);
+  const top = Math.max(...lastCounts);
+  const last = top > 0 ? {
+    week: lastWeek,
+    counts: lastCounts,
+    winners: lastCounts.map((n, i) => (n === top ? i : -1)).filter(i => i >= 0),
+    mine: lastMine.results[0] ? lastMine.results[0].ad : null
+  } : null;
+  return { week, counts, mine: mine.results[0] ? mine.results[0].ad : null, last };
 }
 
 async function unicorn(ctx) {

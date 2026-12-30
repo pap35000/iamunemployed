@@ -746,6 +746,26 @@ await test('Unicorn of the Week: one vote per member per week', async () => {
   assert.equal((await bob.post('/unicorn', { ad: 3 })).status, 400);
 });
 
+await test('Unicorn of the Week: last week’s winner', async () => {
+  assert.equal((await bob.get('/unicorn')).data.last, null, 'nobody voted last week');
+  bob.now = carol.now = START + 7 * DAY;
+  try {
+    let r = await bob.get('/unicorn');
+    assert.deepEqual(r.data.counts, [0, 0, 0], 'a fresh week');
+    assert.deepEqual(r.data.last, { week: weekStart(TODAY), counts: [0, 1, 1], winners: [1, 2], mine: 1 }, 'a tie keeps both ads');
+    r = await carol.get('/unicorn');
+    assert.equal(r.data.last.mine, 2);
+    r = await carol.post('/unicorn', { ad: 0 });
+    assert.deepEqual(r.data.last.counts, [0, 1, 1], 'voting this week leaves last week alone');
+    bob.now = carol.now = START + 14 * DAY;
+    r = await carol.get('/unicorn');
+    assert.deepEqual(r.data.last, { week: weekStart(ymd(START + 7 * DAY)), counts: [1, 0, 0], winners: [0], mine: 0 });
+    assert.equal((await bob.get('/unicorn')).data.last.mine, null, 'bob skipped that week');
+  } finally {
+    bob.now = carol.now = START;
+  }
+});
+
 await test('Daily Decoder: one answer per member per day', async () => {
   let r = await bob.get('/decoder');
   assert.equal(r.status, 200);

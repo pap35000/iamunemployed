@@ -4,6 +4,7 @@ One new member-visible feature ships at a time. Newest first.
 
 ## Shipped
 
+- 2026-12-30: Last week’s Unicorn. Members can see last week’s Unicorn of the Week winner (or tied winners) on the Fun tab, with its share of the votes, the week it ran and whether their own vote called it.
 - 2026-12-29: Most support sort. Members can switch the Feed from Newest to Most support to see posts from the last 7 days with the most reactions from other members first, within any category, their own posts or a search; it stays off in calm mode.
 - 2026-12-28: Goal Getter badge. Members who reach their weekly application goal 4 weeks in a row earn a new Goal Getter badge, follow its progress on the Me tab, see how many weeks are left under their goal streak on the Queue tab, and get a toast when it arrives.
 - 2026-12-27: Congrats on the Escapees wall. Members can tap Congrats on any row of the Escapees wall to cheer that escape straight from the board, see how many congrats each escape got, and see the count on their own escape row; it counts toward the escapee’s cheers like a Congrats on the escape post in the Feed.
@@ -60,9 +61,9 @@ One new member-visible feature ships at a time. Newest first.
 - A small Record Breaker badge for beating a best streak of 7 days or more.
 - A Jump to my posts link in the new-support toast that opens the Mine chip.
 - A Decoder accuracy line on the Me tab: how often you beat the crowd on the day.
-- Count Rejection Bingo lines won across months on the Me tab.
 - Show recent searches in the / shortcut so desktop members can arrow through them.
 - Let the activity calendar switch between all moves and applications only.
 - A podium count on the Me tab: how many weeks you finished in the Grind top three.
 - Show the week a Goal Getter or Clocked In badge was earned on the Me tab.
 - Show a small reaction total on each post in the Most support sort.
+- A Unicorn streak: how many weeks in a row your vote picked the winner.
