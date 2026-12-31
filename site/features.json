@@ -9,6 +9,7 @@
     {"id": "keys", "name": "Keyboard", "blurb": "Shortcuts for members on a computer."}
   ],
   "features": [
+    {"date": "2026-12-31", "area": "me", "name": "Applications on the activity calendar", "text": "Switch the activity calendar on the Me tab to Applications to see only the days you applied, with your own totals, runs and busiest day."},
     {"date": "2026-12-30", "area": "fun", "name": "Last week’s Unicorn", "text": "See last week’s Unicorn of the Week winner on the Fun tab, with its share of the votes and whether your own pick called it."},
     {"date": "2026-12-29", "area": "feed", "name": "Most support sort", "text": "Switch the Feed to Most support to see the last week’s posts with the most reactions from other members first, in any category or search."},
     {"date": "2026-12-28", "area": "fun", "name": "Goal Getter badge", "text": "Reach your weekly application goal four weeks in a row to earn the Goal Getter badge, and see how many weeks are left under your goal streak."},

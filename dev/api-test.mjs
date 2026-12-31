@@ -255,11 +255,12 @@ await test('the activity calendar holds moves per day for the last 12 weeks, pri
   }
   m.now = START;
   let me = (await m.get('/me')).data.me;
-  const want = [[40, 2], [3, 1], [0, 2]].map(([ago, n]) => ({ day: ymd(START - ago * DAY), n })).filter(a => a.day >= from);
-  assert.deepEqual(me.activity, want, 'daily totals, oldest first, from the Monday 11 weeks back');
+  const want = [[40, 2, 1], [3, 1, 0], [0, 2, 2]].map(([ago, n, a]) => ({ day: ymd(START - ago * DAY), n, a })).filter(a => a.day >= from);
+  assert.deepEqual(me.activity, want, 'daily totals and applications, oldest first, from the Monday 11 weeks back');
+  assert.ok(me.activity.every(x => x.a <= x.n), 'applications never outnumber all moves');
   assert.ok(me.activity.every(a => a.day >= from && a.day <= TODAY), 'nothing older than the window');
   me = (await m.del('/moves', { kind: 'applied' })).data.me;
-  assert.deepEqual(me.activity.at(-1), { day: TODAY, n: 1 }, 'undoing a move updates today');
+  assert.deepEqual(me.activity.at(-1), { day: TODAY, n: 1, a: 1 }, 'undoing a move updates today and its applications');
   const other = new Member();
   await join(other, 'Peeker_11', { publicBoard: false });
   assert.deepEqual((await other.get('/me')).data.me.activity, [], 'another member sees only their own (empty) calendar');
